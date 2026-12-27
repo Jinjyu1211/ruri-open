@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Offline crafting-solver benchmark harness. Deliberately NOT part of Ruri.sln so the
+    solution's locked restore is unaffected. It has no NuGet package references: the
+    Lumina assemblies are referenced from the local XIVLauncherCN dev hooks directory and
+    are never copied into the repository (*.dll is git-ignored).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Ruri.SolverBench</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <LuminaDir Condition="'$(LuminaDir)' == ''">$(APPDATA)\XIVLauncherCN\addon\Hooks\dev</LuminaDir>
+    <!-- -p:BenchDefine=BASELINE builds the harness against an exported pre-change source tree
+         (exact-search-only commands are compiled out). -->
+    <DefineConstants Condition="'$(BenchDefine)' != ''">$(DefineConstants);$(BenchDefine)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ruri.Core\Ruri.Core.csproj" />
+    <ProjectReference Include="..\..\src\Ruri.Crafting\Ruri.Crafting.csproj" />
+    <ProjectReference Include="..\..\src\Ruri.Planning\Ruri.Planning.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Lumina">
+      <HintPath>$(LuminaDir)\Lumina.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Lumina.Excel">
+      <HintPath>$(LuminaDir)\Lumina.Excel.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

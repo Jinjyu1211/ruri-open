@@ -1,0 +1,13 @@
+* text=auto
+*.cs text eol=lf
+*.csproj text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
+*.props text eol=lf
+*.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof
+*.sln text eol=crlf
+*.onnx binary
+*.png binary
+# The published model metadata checksum pins the original CRLF bytes.
+src/Ruri.Plugin/Models/ruri-craft-g1/metadata.json text eol=crlf

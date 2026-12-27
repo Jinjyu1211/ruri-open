@@ -1,0 +1,4 @@
+{
+  "_comment": "Ruri's own class-score base table (score of a Bronze turn-in per mission id). Filled from learned turn-ins; no upstream data is bundled.",
+  "missions": {}
+}

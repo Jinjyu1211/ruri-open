@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <RootNamespace>Ruri.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compact DoH/DoL class quest list generated from data/quests/doh-dol-class-quests.json. -->
+    <EmbeddedResource Include="Progression\Data\class-quests.json" LogicalName="Ruri.Core.Progression.class-quests.json" />
+    <!-- 70–100 trade quest lines (水晶都 / 萨雷安魔法大学 / 图莱尤拉), same source file, tradeQuests. -->
+    <EmbeddedResource Include="Progression\Data\trade-quests.json" LogicalName="Ruri.Core.Progression.trade-quests.json" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4005 @@
+[
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      -673.0,
+      497.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -684.29,
+          "y": 57.14,
+          "z": 449.44
+        },
+        "face_position": {
+          "x": -685.48,
+          "y": 57.15,
+          "z": 448.15
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -681.86,
+          "y": 56.15,
+          "z": 409.36
+        },
+        "face_position": {
+          "x": -683.17,
+          "y": 56.18,
+          "z": 410.53
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -715.62,
+          "y": 57.07,
+          "z": 398.9
+        },
+        "face_position": {
+          "x": -714.26,
+          "y": 57.07,
+          "z": 400.39
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -720.61,
+          "y": 57.15,
+          "z": 429.68
+        },
+        "face_position": {
+          "x": -718.85,
+          "y": 57.17,
+          "z": 429.2
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -711.97,
+          "y": 57.13,
+          "z": 451.87
+        },
+        "face_position": {
+          "x": -710.78,
+          "y": 57.15,
+          "z": 450.46
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -742.36,
+          "y": 69.99,
+          "z": 511.54
+        },
+        "face_position": {
+          "x": -744.14,
+          "y": 69.99,
+          "z": 511.9
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -750.49,
+          "y": 70.21,
+          "z": 496.88
+        },
+        "face_position": {
+          "x": -752.28,
+          "y": 70.25,
+          "z": 497.35
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -766.88,
+          "y": 72.81,
+          "z": 493.54
+        },
+        "face_position": {
+          "x": -766.31,
+          "y": 72.83,
+          "z": 495.21
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -787.5,
+          "y": 75.94,
+          "z": 511.36
+        },
+        "face_position": {
+          "x": -785.76,
+          "y": 75.98,
+          "z": 511.21
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -780.99,
+          "y": 73.1,
+          "z": 532.39
+        },
+        "face_position": {
+          "x": -779.33,
+          "y": 73.05,
+          "z": 531.23
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -754.94,
+          "y": 70.47,
+          "z": 536.35
+        },
+        "face_position": {
+          "x": -754.05,
+          "y": 70.47,
+          "z": 534.56
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      -642.0,
+      -631.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -702.74,
+          "y": 78.86,
+          "z": -625.2
+        },
+        "face_position": {
+          "x": -704.47,
+          "y": 78.86,
+          "z": -624.86
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -704.44,
+          "y": 80.15,
+          "z": -654.71
+        },
+        "face_position": {
+          "x": -706.16,
+          "y": 80.15,
+          "z": -655.53
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -719.62,
+          "y": 81.27,
+          "z": -676.77
+        },
+        "face_position": {
+          "x": -719.4,
+          "y": 81.29,
+          "z": -674.84
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -749.59,
+          "y": 82.81,
+          "z": -654.64
+        },
+        "face_position": {
+          "x": -748.08,
+          "y": 82.86,
+          "z": -653.6
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -735.9,
+          "y": 78.47,
+          "z": -621.42
+        },
+        "face_position": {
+          "x": -734.22,
+          "y": 78.5,
+          "z": -622.21
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -757.96,
+          "y": 79.48,
+          "z": -590.99
+        },
+        "face_position": {
+          "x": -756.54,
+          "y": 79.55,
+          "z": -589.94
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -742.23,
+          "y": 78.7,
+          "z": -549.42
+        },
+        "face_position": {
+          "x": -740.87,
+          "y": 78.75,
+          "z": -550.59
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -719.09,
+          "y": 78.02,
+          "z": -531.37
+        },
+        "face_position": {
+          "x": -718.82,
+          "y": 78.06,
+          "z": -533.16
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -691.86,
+          "y": 76.91,
+          "z": -544.77
+        },
+        "face_position": {
+          "x": -693.19,
+          "y": 76.95,
+          "z": -546.06
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -682.7,
+          "y": 75.97,
+          "z": -564.08
+        },
+        "face_position": {
+          "x": -683.75,
+          "y": 76.02,
+          "z": -565.56
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -589.3,
+          "y": 69.46,
+          "z": -650.02
+        },
+        "face_position": {
+          "x": -587.65,
+          "y": 69.48,
+          "z": -650.96
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -590.26,
+          "y": 69.65,
+          "z": -672.61
+        },
+        "face_position": {
+          "x": -588.52,
+          "y": 69.7,
+          "z": -672.03
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -582.38,
+          "y": 69.56,
+          "z": -697.39
+        },
+        "face_position": {
+          "x": -580.89,
+          "y": 69.61,
+          "z": -696.34
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -551.48,
+          "y": 68.99,
+          "z": -698.79
+        },
+        "face_position": {
+          "x": -551.81,
+          "y": 69.04,
+          "z": -697.0
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -534.98,
+          "y": 68.99,
+          "z": -673.93
+        },
+        "face_position": {
+          "x": -536.81,
+          "y": 68.99,
+          "z": -673.98
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -547.26,
+          "y": 69.03,
+          "z": -652.89
+        },
+        "face_position": {
+          "x": -548.28,
+          "y": 69.07,
+          "z": -654.38
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      -348.0,
+      604.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -329.34,
+          "y": 47.71,
+          "z": 605.86
+        },
+        "face_position": {
+          "x": -331.19,
+          "y": 47.71,
+          "z": 605.12
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -322.9,
+          "y": 47.62,
+          "z": 580.78
+        },
+        "face_position": {
+          "x": -324.45,
+          "y": 47.63,
+          "z": 581.66
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -347.55,
+          "y": 47.62,
+          "z": 565.18
+        },
+        "face_position": {
+          "x": -347.86,
+          "y": 47.65,
+          "z": 566.97
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -371.96,
+          "y": 47.67,
+          "z": 577.85
+        },
+        "face_position": {
+          "x": -370.45,
+          "y": 47.68,
+          "z": 579.07
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -370.08,
+          "y": 46.95,
+          "z": 610.97
+        },
+        "face_position": {
+          "x": -368.28,
+          "y": 46.99,
+          "z": 610.29
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -358.79,
+          "y": 47.78,
+          "z": 636.85
+        },
+        "face_position": {
+          "x": -357.57,
+          "y": 47.82,
+          "z": 635.41
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -336.22,
+          "y": 47.66,
+          "z": 644.39
+        },
+        "face_position": {
+          "x": -336.68,
+          "y": 47.69,
+          "z": 642.65
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -322.4,
+          "y": 47.62,
+          "z": 629.6
+        },
+        "face_position": {
+          "x": -324.19,
+          "y": 47.63,
+          "z": 630.32
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      -281.0,
+      -104.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -298.62,
+          "y": 23.61,
+          "z": -98.77
+        },
+        "face_position": {
+          "x": -296.67,
+          "y": 23.6,
+          "z": -99.04
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -290.41,
+          "y": 22.56,
+          "z": -80.72
+        },
+        "face_position": {
+          "x": -288.99,
+          "y": 22.55,
+          "z": -82.12
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -276.94,
+          "y": 22.39,
+          "z": -69.24
+        },
+        "face_position": {
+          "x": -277.21,
+          "y": 22.42,
+          "z": -71.16
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -257.21,
+          "y": 21.82,
+          "z": -85.43
+        },
+        "face_position": {
+          "x": -259.12,
+          "y": 21.82,
+          "z": -84.84
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -263.89,
+          "y": 22.11,
+          "z": -94.51
+        },
+        "face_position": {
+          "x": -265.77,
+          "y": 22.11,
+          "z": -93.86
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -265.36,
+          "y": 25.07,
+          "z": -119.82
+        },
+        "face_position": {
+          "x": -267.32,
+          "y": 25.05,
+          "z": -119.22
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      -139.0,
+      -283.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -125.02,
+          "y": 19.49,
+          "z": -282.55
+        },
+        "face_position": {
+          "x": -127.01,
+          "y": 19.5,
+          "z": -282.83
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -120.34,
+          "y": 21.01,
+          "z": -296.72
+        },
+        "face_position": {
+          "x": -122.23,
+          "y": 21.01,
+          "z": -297.4
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -133.89,
+          "y": 21.89,
+          "z": -307.83
+        },
+        "face_position": {
+          "x": -134.13,
+          "y": 21.89,
+          "z": -305.78
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -147.11,
+          "y": 21.38,
+          "z": -300.01
+        },
+        "face_position": {
+          "x": -145.22,
+          "y": 21.36,
+          "z": -299.16
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -153.78,
+          "y": 20.48,
+          "z": -275.65
+        },
+        "face_position": {
+          "x": -151.91,
+          "y": 20.48,
+          "z": -276.35
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -140.35,
+          "y": 20.74,
+          "z": -263.5
+        },
+        "face_position": {
+          "x": -140.59,
+          "y": 20.73,
+          "z": -265.49
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -126.56,
+          "y": 19.8,
+          "z": -267.38
+        },
+        "face_position": {
+          "x": -128.37,
+          "y": 19.81,
+          "z": -268.13
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      104.0,
+      -269.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 79.81,
+          "y": 18.34,
+          "z": -249.27
+        },
+        "face_position": {
+          "x": 81.29,
+          "y": 18.29,
+          "z": -250.49
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 110.04,
+          "y": 18.81,
+          "z": -229.6
+        },
+        "face_position": {
+          "x": 109.53,
+          "y": 18.8,
+          "z": -231.42
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 147.53,
+          "y": 24.62,
+          "z": -258.54
+        },
+        "face_position": {
+          "x": 145.64,
+          "y": 24.61,
+          "z": -258.82
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 143.39,
+          "y": 28.23,
+          "z": -279.23
+        },
+        "face_position": {
+          "x": 142.12,
+          "y": 28.26,
+          "z": -277.96
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 95.97,
+          "y": 29.03,
+          "z": -297.06
+        },
+        "face_position": {
+          "x": 96.34,
+          "y": 29.02,
+          "z": -295.2
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 65.88,
+          "y": 25.24,
+          "z": -292.1
+        },
+        "face_position": {
+          "x": 67.54,
+          "y": 25.26,
+          "z": -291.2
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      193.0,
+      196.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 191.46,
+          "y": 17.58,
+          "z": 186.35
+        },
+        "face_position": {
+          "x": 191.93,
+          "y": 17.58,
+          "z": 188.29
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 182.83,
+          "y": 17.5,
+          "z": 191.59
+        },
+        "face_position": {
+          "x": 184.14,
+          "y": 17.5,
+          "z": 193.09
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 181.67,
+          "y": 17.55,
+          "z": 201.99
+        },
+        "face_position": {
+          "x": 182.53,
+          "y": 17.6,
+          "z": 200.46
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 196.96,
+          "y": 19.35,
+          "z": 208.23
+        },
+        "face_position": {
+          "x": 196.9,
+          "y": 19.35,
+          "z": 206.23
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 203.7,
+          "y": 19.47,
+          "z": 204.47
+        },
+        "face_position": {
+          "x": 202.64,
+          "y": 19.47,
+          "z": 202.95
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 210.37,
+          "y": 19.45,
+          "z": 197.03
+        },
+        "face_position": {
+          "x": 208.4,
+          "y": 19.45,
+          "z": 196.68
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      573.0,
+      573.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 610.75,
+          "y": 54.33,
+          "z": 581.42
+        },
+        "face_position": {
+          "x": 609.12,
+          "y": 54.33,
+          "z": 580.25
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 624.69,
+          "y": 53.68,
+          "z": 533.99
+        },
+        "face_position": {
+          "x": 622.91,
+          "y": 53.68,
+          "z": 534.43
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 619.07,
+          "y": 54.78,
+          "z": 512.96
+        },
+        "face_position": {
+          "x": 617.22,
+          "y": 54.78,
+          "z": 513.61
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 618.41,
+          "y": 54.36,
+          "z": 496.12
+        },
+        "face_position": {
+          "x": 616.89,
+          "y": 54.38,
+          "z": 495.02
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 616.91,
+          "y": 50.92,
+          "z": 478.42
+        },
+        "face_position": {
+          "x": 615.84,
+          "y": 50.98,
+          "z": 479.81
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 603.09,
+          "y": 50.27,
+          "z": 479.07
+        },
+        "face_position": {
+          "x": 603.52,
+          "y": 50.28,
+          "z": 480.78
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 591.76,
+          "y": 50.03,
+          "z": 490.3
+        },
+        "face_position": {
+          "x": 593.25,
+          "y": 50.03,
+          "z": 491.32
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 584.81,
+          "y": 50.48,
+          "z": 500.88
+        },
+        "face_position": {
+          "x": 586.13,
+          "y": 50.49,
+          "z": 502.14
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 575.03,
+          "y": 50.29,
+          "z": 513.57
+        },
+        "face_position": {
+          "x": 576.58,
+          "y": 50.34,
+          "z": 514.46
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 561.92,
+          "y": 51.03,
+          "z": 533.17
+        },
+        "face_position": {
+          "x": 562.37,
+          "y": 51.04,
+          "z": 534.96
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 528.37,
+          "y": 51.21,
+          "z": 536.42
+        },
+        "face_position": {
+          "x": 529.04,
+          "y": 51.24,
+          "z": 538.05
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 512.91,
+          "y": 52.87,
+          "z": 558.7
+        },
+        "face_position": {
+          "x": 514.62,
+          "y": 52.87,
+          "z": 559.11
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 516.99,
+          "y": 51.06,
+          "z": 581.01
+        },
+        "face_position": {
+          "x": 518.79,
+          "y": 51.11,
+          "z": 580.81
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 526.16,
+          "y": 53.66,
+          "z": 597.76
+        },
+        "face_position": {
+          "x": 527.99,
+          "y": 53.66,
+          "z": 597.43
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 519.88,
+          "y": 53.14,
+          "z": 618.53
+        },
+        "face_position": {
+          "x": 521.59,
+          "y": 53.16,
+          "z": 619.16
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 518.43,
+          "y": 51.19,
+          "z": 638.93
+        },
+        "face_position": {
+          "x": 520.15,
+          "y": 51.23,
+          "z": 638.33
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1237,
+    "mission_area_center_xz": [
+      909.0,
+      -336.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 914.87,
+          "y": -58.35,
+          "z": -328.79
+        },
+        "face_position": {
+          "x": 916.68,
+          "y": -58.34,
+          "z": -328.82
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 918.65,
+          "y": -58.9,
+          "z": -337.07
+        },
+        "face_position": {
+          "x": 920.33,
+          "y": -58.86,
+          "z": -336.27
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 934.37,
+          "y": -57.65,
+          "z": -356.92
+        },
+        "face_position": {
+          "x": 935.54,
+          "y": -57.68,
+          "z": -355.58
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 936.45,
+          "y": -56.75,
+          "z": -360.9
+        },
+        "face_position": {
+          "x": 938.19,
+          "y": -56.75,
+          "z": -360.04
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 940.42,
+          "y": -55.71,
+          "z": -366.29
+        },
+        "face_position": {
+          "x": 941.39,
+          "y": -55.7,
+          "z": -364.66
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 943.26,
+          "y": -54.79,
+          "z": -368.71
+        },
+        "face_position": {
+          "x": 944.47,
+          "y": -54.79,
+          "z": -367.15
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      -700.0,
+      -652.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -680.97,
+          "y": -4.06,
+          "z": -653.59
+        },
+        "face_position": {
+          "x": -682.75,
+          "y": -3.97,
+          "z": -653.59
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -685.18,
+          "y": -3.94,
+          "z": -662.78
+        },
+        "face_position": {
+          "x": -686.68,
+          "y": -3.82,
+          "z": -661.86
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -695.36,
+          "y": -3.98,
+          "z": -668.6
+        },
+        "face_position": {
+          "x": -695.94,
+          "y": -3.85,
+          "z": -666.93
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -710.34,
+          "y": -3.99,
+          "z": -665.82
+        },
+        "face_position": {
+          "x": -709.43,
+          "y": -3.91,
+          "z": -664.23
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -717.04,
+          "y": -3.96,
+          "z": -651.28
+        },
+        "face_position": {
+          "x": -715.24,
+          "y": -3.87,
+          "z": -651.65
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -711.18,
+          "y": -4.07,
+          "z": -637.41
+        },
+        "face_position": {
+          "x": -710.1,
+          "y": -3.98,
+          "z": -638.81
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -695.14,
+          "y": -4.13,
+          "z": -633.54
+        },
+        "face_position": {
+          "x": -695.71,
+          "y": -4.07,
+          "z": -635.3
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      -522.0,
+      462.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -439.22,
+          "y": 10.0,
+          "z": 487.49
+        },
+        "face_position": {
+          "x": -441.19,
+          "y": 10.0,
+          "z": 487.85
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -443.86,
+          "y": 10.0,
+          "z": 467.75
+        },
+        "face_position": {
+          "x": -445.83,
+          "y": 10.0,
+          "z": 468.06
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -450.51,
+          "y": 10.0,
+          "z": 454.9
+        },
+        "face_position": {
+          "x": -452.36,
+          "y": 10.0,
+          "z": 455.65
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -457.47,
+          "y": 10.0,
+          "z": 439.13
+        },
+        "face_position": {
+          "x": -459.28,
+          "y": 10.0,
+          "z": 438.29
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -460.19,
+          "y": 10.0,
+          "z": 426.55
+        },
+        "face_position": {
+          "x": -461.28,
+          "y": 10.0,
+          "z": 428.23
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -469.41,
+          "y": 10.0,
+          "z": 417.09
+        },
+        "face_position": {
+          "x": -471.23,
+          "y": 10.0,
+          "z": 417.92
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      -450.0,
+      -673.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -454.69,
+          "y": -9.23,
+          "z": -673.17
+        },
+        "face_position": {
+          "x": -453.06,
+          "y": -9.17,
+          "z": -673.84
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -452.35,
+          "y": -9.21,
+          "z": -662.55
+        },
+        "face_position": {
+          "x": -450.95,
+          "y": -9.19,
+          "z": -663.79
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -444.48,
+          "y": -9.18,
+          "z": -659.68
+        },
+        "face_position": {
+          "x": -445.48,
+          "y": -9.1,
+          "z": -661.14
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -440.41,
+          "y": -9.82,
+          "z": -666.91
+        },
+        "face_position": {
+          "x": -442.2,
+          "y": -9.78,
+          "z": -667.6
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -439.83,
+          "y": -8.77,
+          "z": -674.59
+        },
+        "face_position": {
+          "x": -441.65,
+          "y": -8.79,
+          "z": -674.87
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -446.96,
+          "y": -9.69,
+          "z": -686.45
+        },
+        "face_position": {
+          "x": -447.86,
+          "y": -9.56,
+          "z": -684.91
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -457.68,
+          "y": -8.38,
+          "z": -690.98
+        },
+        "face_position": {
+          "x": -457.66,
+          "y": -8.34,
+          "z": -689.08
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      -252.0,
+      -74.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -249.49,
+          "y": -10.25,
+          "z": -77.68
+        },
+        "face_position": {
+          "x": -250.39,
+          "y": -10.2,
+          "z": -76.12
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -240.33,
+          "y": -11.62,
+          "z": -78.31
+        },
+        "face_position": {
+          "x": -240.21,
+          "y": -11.59,
+          "z": -76.41
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -230.43,
+          "y": -11.45,
+          "z": -77.2
+        },
+        "face_position": {
+          "x": -231.32,
+          "y": -11.42,
+          "z": -75.66
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -231.23,
+          "y": -11.1,
+          "z": -72.5
+        },
+        "face_position": {
+          "x": -232.67,
+          "y": -11.04,
+          "z": -73.56
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -238.98,
+          "y": -11.25,
+          "z": -68.43
+        },
+        "face_position": {
+          "x": -238.98,
+          "y": -11.15,
+          "z": -70.22
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -243.54,
+          "y": -11.18,
+          "z": -67.34
+        },
+        "face_position": {
+          "x": -245.0,
+          "y": -11.12,
+          "z": -68.31
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -252.52,
+          "y": -10.07,
+          "z": -63.13
+        },
+        "face_position": {
+          "x": -252.52,
+          "y": -10.07,
+          "z": -65.02
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -260.3,
+          "y": -9.9,
+          "z": -65.25
+        },
+        "face_position": {
+          "x": -259.07,
+          "y": -9.85,
+          "z": -66.64
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -270.98,
+          "y": -10.83,
+          "z": -74.62
+        },
+        "face_position": {
+          "x": -269.25,
+          "y": -10.8,
+          "z": -75.05
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -266.49,
+          "y": -10.29,
+          "z": -78.99
+        },
+        "face_position": {
+          "x": -265.35,
+          "y": -10.26,
+          "z": -77.56
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -257.52,
+          "y": -11.08,
+          "z": -82.96
+        },
+        "face_position": {
+          "x": -257.34,
+          "y": -11.07,
+          "z": -81.12
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      -239.0,
+      -352.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -239.26,
+          "y": -6.63,
+          "z": -355.69
+        },
+        "face_position": {
+          "x": -239.01,
+          "y": -6.54,
+          "z": -353.85
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -234.13,
+          "y": -7.05,
+          "z": -358.69
+        },
+        "face_position": {
+          "x": -232.77,
+          "y": -7.04,
+          "z": -357.39
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -218.18,
+          "y": -4.5,
+          "z": -361.86
+        },
+        "face_position": {
+          "x": -219.62,
+          "y": -4.49,
+          "z": -360.75
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -220.26,
+          "y": -7.21,
+          "z": -353.64
+        },
+        "face_position": {
+          "x": -222.11,
+          "y": -7.16,
+          "z": -353.34
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -218.17,
+          "y": -6.95,
+          "z": -345.71
+        },
+        "face_position": {
+          "x": -219.93,
+          "y": -6.95,
+          "z": -345.15
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -213.56,
+          "y": -7.57,
+          "z": -334.14
+        },
+        "face_position": {
+          "x": -215.17,
+          "y": -7.55,
+          "z": -335.11
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -224.87,
+          "y": -9.06,
+          "z": -331.05
+        },
+        "face_position": {
+          "x": -223.81,
+          "y": -9.02,
+          "z": -332.62
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -228.63,
+          "y": -6.71,
+          "z": -343.76
+        },
+        "face_position": {
+          "x": -227.75,
+          "y": -6.76,
+          "z": -345.32
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -239.12,
+          "y": -8.75,
+          "z": -340.62
+        },
+        "face_position": {
+          "x": -239.19,
+          "y": -8.74,
+          "z": -342.49
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -246.44,
+          "y": -9.14,
+          "z": -345.84
+        },
+        "face_position": {
+          "x": -245.71,
+          "y": -9.11,
+          "z": -347.48
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -255.05,
+          "y": -9.66,
+          "z": -349.5
+        },
+        "face_position": {
+          "x": -253.36,
+          "y": -9.66,
+          "z": -350.12
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -260.39,
+          "y": -8.7,
+          "z": -359.37
+        },
+        "face_position": {
+          "x": -259.28,
+          "y": -8.49,
+          "z": -358.0
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -250.22,
+          "y": -6.85,
+          "z": -357.14
+        },
+        "face_position": {
+          "x": -250.44,
+          "y": -6.84,
+          "z": -355.39
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      28.0,
+      99.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 2.85,
+          "y": -12.51,
+          "z": 64.48
+        },
+        "face_position": {
+          "x": 4.38,
+          "y": -12.41,
+          "z": 65.35
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 10.25,
+          "y": -14.11,
+          "z": 64.94
+        },
+        "face_position": {
+          "x": 9.18,
+          "y": -14.01,
+          "z": 66.33
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 18.04,
+          "y": -12.19,
+          "z": 73.6
+        },
+        "face_position": {
+          "x": 16.86,
+          "y": -12.19,
+          "z": 75.01
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 27.43,
+          "y": -12.32,
+          "z": 76.54
+        },
+        "face_position": {
+          "x": 26.57,
+          "y": -12.28,
+          "z": 78.14
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 32.59,
+          "y": -12.18,
+          "z": 83.39
+        },
+        "face_position": {
+          "x": 30.68,
+          "y": -12.17,
+          "z": 83.49
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 40.23,
+          "y": -12.72,
+          "z": 98.95
+        },
+        "face_position": {
+          "x": 38.61,
+          "y": -12.68,
+          "z": 99.73
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 43.9,
+          "y": -11.44,
+          "z": 108.78
+        },
+        "face_position": {
+          "x": 42.75,
+          "y": -11.42,
+          "z": 110.16
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 50.35,
+          "y": -12.65,
+          "z": 120.35
+        },
+        "face_position": {
+          "x": 48.54,
+          "y": -12.61,
+          "z": 120.29
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 60.76,
+          "y": -12.09,
+          "z": 131.02
+        },
+        "face_position": {
+          "x": 59.6,
+          "y": -12.07,
+          "z": 132.49
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 63.89,
+          "y": -12.32,
+          "z": 138.41
+        },
+        "face_position": {
+          "x": 62.03,
+          "y": -12.27,
+          "z": 138.09
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 48.68,
+          "y": -13.8,
+          "z": 138.88
+        },
+        "face_position": {
+          "x": 49.03,
+          "y": -13.73,
+          "z": 137.06
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 32.15,
+          "y": -13.68,
+          "z": 129.67
+        },
+        "face_position": {
+          "x": 32.23,
+          "y": -13.47,
+          "z": 127.9
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 20.85,
+          "y": -13.0,
+          "z": 121.99
+        },
+        "face_position": {
+          "x": 22.37,
+          "y": -12.88,
+          "z": 121.08
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 14.83,
+          "y": -12.12,
+          "z": 111.3
+        },
+        "face_position": {
+          "x": 16.11,
+          "y": -12.12,
+          "z": 109.93
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 9.58,
+          "y": -12.16,
+          "z": 101.33
+        },
+        "face_position": {
+          "x": 11.28,
+          "y": -12.08,
+          "z": 101.84
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 19.14,
+          "y": -10.52,
+          "z": 89.53
+        },
+        "face_position": {
+          "x": 20.85,
+          "y": -10.47,
+          "z": 89.04
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      46.0,
+      -344.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 41.51,
+          "y": 9.79,
+          "z": -339.41
+        },
+        "face_position": {
+          "x": 41.02,
+          "y": 9.81,
+          "z": -341.12
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 31.79,
+          "y": 7.84,
+          "z": -329.47
+        },
+        "face_position": {
+          "x": 32.4,
+          "y": 7.93,
+          "z": -331.17
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 33.5,
+          "y": 8.4,
+          "z": -338.15
+        },
+        "face_position": {
+          "x": 35.2,
+          "y": 8.4,
+          "z": -337.68
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 38.5,
+          "y": 8.76,
+          "z": -346.58
+        },
+        "face_position": {
+          "x": 39.32,
+          "y": 8.84,
+          "z": -345.02
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 50.84,
+          "y": 11.86,
+          "z": -355.2
+        },
+        "face_position": {
+          "x": 52.08,
+          "y": 12.01,
+          "z": -353.86
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 60.05,
+          "y": 11.59,
+          "z": -350.42
+        },
+        "face_position": {
+          "x": 58.34,
+          "y": 11.73,
+          "z": -349.74
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 55.84,
+          "y": 10.34,
+          "z": -341.09
+        },
+        "face_position": {
+          "x": 54.53,
+          "y": 10.39,
+          "z": -342.3
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      214.0,
+      -742.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 217.51,
+          "y": 133.57,
+          "z": -750.65
+        },
+        "face_position": {
+          "x": 217.65,
+          "y": 133.63,
+          "z": -748.86
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 209.77,
+          "y": 133.82,
+          "z": -744.0
+        },
+        "face_position": {
+          "x": 211.36,
+          "y": 133.82,
+          "z": -743.07
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 205.18,
+          "y": 133.59,
+          "z": -738.54
+        },
+        "face_position": {
+          "x": 205.07,
+          "y": 133.68,
+          "z": -736.7
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 206.03,
+          "y": 133.68,
+          "z": -729.59
+        },
+        "face_position": {
+          "x": 205.86,
+          "y": 133.71,
+          "z": -731.38
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 218.78,
+          "y": 133.4,
+          "z": -732.39
+        },
+        "face_position": {
+          "x": 217.06,
+          "y": 133.43,
+          "z": -733.05
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 217.94,
+          "y": 133.71,
+          "z": -740.18
+        },
+        "face_position": {
+          "x": 216.22,
+          "y": 133.74,
+          "z": -740.91
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 224.13,
+          "y": 133.67,
+          "z": -747.62
+        },
+        "face_position": {
+          "x": 222.46,
+          "y": 133.68,
+          "z": -748.29
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      462.0,
+      -47.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 526.37,
+          "y": 1.46,
+          "z": 6.78
+        },
+        "face_position": {
+          "x": 528.2,
+          "y": 1.61,
+          "z": 7.02
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 517.66,
+          "y": 3.72,
+          "z": -7.25
+        },
+        "face_position": {
+          "x": 519.13,
+          "y": 3.82,
+          "z": -8.26
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 532.72,
+          "y": 2.09,
+          "z": 17.03
+        },
+        "face_position": {
+          "x": 531.9,
+          "y": 2.14,
+          "z": 15.45
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 530.28,
+          "y": 3.94,
+          "z": -4.81
+        },
+        "face_position": {
+          "x": 530.45,
+          "y": 3.97,
+          "z": -3.05
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 545.12,
+          "y": 4.14,
+          "z": -11.22
+        },
+        "face_position": {
+          "x": 543.67,
+          "y": 4.18,
+          "z": -10.15
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 540.22,
+          "y": 2.9,
+          "z": 3.38
+        },
+        "face_position": {
+          "x": 538.89,
+          "y": 2.93,
+          "z": 2.09
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 392.52,
+          "y": 28.75,
+          "z": -82.02
+        },
+        "face_position": {
+          "x": 390.65,
+          "y": 28.77,
+          "z": -81.59
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 392.21,
+          "y": 26.54,
+          "z": -70.02
+        },
+        "face_position": {
+          "x": 390.79,
+          "y": 26.54,
+          "z": -71.23
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 380.79,
+          "y": 25.43,
+          "z": -65.96
+        },
+        "face_position": {
+          "x": 380.76,
+          "y": 25.43,
+          "z": -67.89
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 375.33,
+          "y": 26.09,
+          "z": -72.63
+        },
+        "face_position": {
+          "x": 377.05,
+          "y": 26.12,
+          "z": -72.07
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 381.41,
+          "y": 27.31,
+          "z": -78.12
+        },
+        "face_position": {
+          "x": 382.83,
+          "y": 27.37,
+          "z": -76.9
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 386.65,
+          "y": 29.25,
+          "z": -85.66
+        },
+        "face_position": {
+          "x": 387.62,
+          "y": 29.3,
+          "z": -84.06
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      526.0,
+      448.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 521.07,
+          "y": -255.6,
+          "z": 454.64
+        },
+        "face_position": {
+          "x": 522.33,
+          "y": -255.6,
+          "z": 453.09
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 509.94,
+          "y": -255.6,
+          "z": 430.82
+        },
+        "face_position": {
+          "x": 511.24,
+          "y": -255.6,
+          "z": 429.31
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 526.9,
+          "y": -255.6,
+          "z": 417.13
+        },
+        "face_position": {
+          "x": 528.4,
+          "y": -255.6,
+          "z": 415.81
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 519.26,
+          "y": -255.6,
+          "z": 407.08
+        },
+        "face_position": {
+          "x": 518.11,
+          "y": -255.6,
+          "z": 405.44
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 534.44,
+          "y": -255.6,
+          "z": 395.21
+        },
+        "face_position": {
+          "x": 534.2,
+          "y": -255.6,
+          "z": 397.19
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 548.01,
+          "y": -255.6,
+          "z": 403.94
+        },
+        "face_position": {
+          "x": 546.96,
+          "y": -255.6,
+          "z": 405.64
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1291,
+    "mission_area_center_xz": [
+      562.0,
+      580.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 585.3,
+          "y": -250.81,
+          "z": 618.31
+        },
+        "face_position": {
+          "x": 585.75,
+          "y": -250.81,
+          "z": 616.36
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 579.87,
+          "y": -250.11,
+          "z": 616.51
+        },
+        "face_position": {
+          "x": 580.21,
+          "y": -250.11,
+          "z": 614.54
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 571.7,
+          "y": -250.85,
+          "z": 615.35
+        },
+        "face_position": {
+          "x": 571.92,
+          "y": -250.85,
+          "z": 613.36
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 565.34,
+          "y": -251.45,
+          "z": 614.56
+        },
+        "face_position": {
+          "x": 565.48,
+          "y": -251.45,
+          "z": 612.56
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      -511.0,
+      230.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -510.37,
+          "y": 15.4,
+          "z": 226.63
+        },
+        "face_position": {
+          "x": -512.13,
+          "y": 15.4,
+          "z": 227.57
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -515.3,
+          "y": 15.4,
+          "z": 221.96
+        },
+        "face_position": {
+          "x": -516.5,
+          "y": 15.4,
+          "z": 223.56
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -503.29,
+          "y": 15.41,
+          "z": 216.55
+        },
+        "face_position": {
+          "x": -504.38,
+          "y": 15.41,
+          "z": 218.23
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -492.53,
+          "y": 15.4,
+          "z": 223.69
+        },
+        "face_position": {
+          "x": -491.18,
+          "y": 15.4,
+          "z": 225.17
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -497.09,
+          "y": 15.4,
+          "z": 230.88
+        },
+        "face_position": {
+          "x": -497.89,
+          "y": 15.4,
+          "z": 232.71
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -493.36,
+          "y": 15.4,
+          "z": 236.3
+        },
+        "face_position": {
+          "x": -493.26,
+          "y": 15.4,
+          "z": 238.3
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -500.73,
+          "y": 15.4,
+          "z": 238.5
+        },
+        "face_position": {
+          "x": -502.69,
+          "y": 15.4,
+          "z": 238.92
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -517.06,
+          "y": 15.4,
+          "z": 236.84
+        },
+        "face_position": {
+          "x": -519.05,
+          "y": 15.4,
+          "z": 236.67
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -524.95,
+          "y": 15.41,
+          "z": 239.47
+        },
+        "face_position": {
+          "x": -526.6,
+          "y": 15.41,
+          "z": 240.59
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -529.07,
+          "y": 15.4,
+          "z": 235.08
+        },
+        "face_position": {
+          "x": -531.07,
+          "y": 15.4,
+          "z": 234.91
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      -334.0,
+      898.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -380.26,
+          "y": 102.58,
+          "z": 920.58
+        },
+        "face_position": {
+          "x": -380.18,
+          "y": 102.58,
+          "z": 922.58
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -373.36,
+          "y": 102.58,
+          "z": 920.31
+        },
+        "face_position": {
+          "x": -373.28,
+          "y": 102.58,
+          "z": 922.31
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -356.47,
+          "y": 102.61,
+          "z": 918.3
+        },
+        "face_position": {
+          "x": -355.99,
+          "y": 102.61,
+          "z": 920.24
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -351.03,
+          "y": 102.62,
+          "z": 917.71
+        },
+        "face_position": {
+          "x": -350.54,
+          "y": 102.62,
+          "z": 919.65
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -347.14,
+          "y": 102.61,
+          "z": 917.42
+        },
+        "face_position": {
+          "x": -347.62,
+          "y": 102.61,
+          "z": 919.36
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -376.57,
+          "y": 102.6,
+          "z": 920.05
+        },
+        "face_position": {
+          "x": -376.59,
+          "y": 102.6,
+          "z": 922.05
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -384.64,
+          "y": 102.56,
+          "z": 921.27
+        },
+        "face_position": {
+          "x": -384.27,
+          "y": 102.56,
+          "z": 923.24
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      -51.0,
+      -519.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -56.4,
+          "y": -66.96,
+          "z": -529.18
+        },
+        "face_position": {
+          "x": -55.38,
+          "y": -66.96,
+          "z": -527.45
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -42.53,
+          "y": -65.77,
+          "z": -540.29
+        },
+        "face_position": {
+          "x": -40.73,
+          "y": -65.77,
+          "z": -539.43
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -29.12,
+          "y": -68.54,
+          "z": -538.27
+        },
+        "face_position": {
+          "x": -31.08,
+          "y": -68.54,
+          "z": -537.84
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -24.63,
+          "y": -66.13,
+          "z": -527.83
+        },
+        "face_position": {
+          "x": -26.15,
+          "y": -66.13,
+          "z": -526.53
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -30.55,
+          "y": -62.66,
+          "z": -517.07
+        },
+        "face_position": {
+          "x": -31.74,
+          "y": -62.66,
+          "z": -518.68
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -44.59,
+          "y": -66.1,
+          "z": -507.82
+        },
+        "face_position": {
+          "x": -45.9,
+          "y": -66.1,
+          "z": -509.32
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -62.4,
+          "y": -69.19,
+          "z": -494.51
+        },
+        "face_position": {
+          "x": -63.94,
+          "y": -69.19,
+          "z": -495.79
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -73.84,
+          "y": -71.46,
+          "z": -502.98
+        },
+        "face_position": {
+          "x": -71.87,
+          "y": -71.46,
+          "z": -502.63
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -70.2,
+          "y": -71.81,
+          "z": -513.42
+        },
+        "face_position": {
+          "x": -68.2,
+          "y": -71.81,
+          "z": -513.47
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      106.0,
+      -39.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 94.65,
+          "y": -1.22,
+          "z": -30.54
+        },
+        "face_position": {
+          "x": 96.64,
+          "y": -1.22,
+          "z": -30.78
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 101.46,
+          "y": -1.22,
+          "z": -27.54
+        },
+        "face_position": {
+          "x": 103.03,
+          "y": -1.22,
+          "z": -26.3
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 110.08,
+          "y": -1.22,
+          "z": -26.77
+        },
+        "face_position": {
+          "x": 112.07,
+          "y": -1.22,
+          "z": -27.0
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 115.48,
+          "y": -1.22,
+          "z": -33.96
+        },
+        "face_position": {
+          "x": 113.49,
+          "y": -1.22,
+          "z": -33.72
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 110.01,
+          "y": -1.22,
+          "z": -38.27
+        },
+        "face_position": {
+          "x": 108.45,
+          "y": -1.22,
+          "z": -39.52
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 117.15,
+          "y": -1.22,
+          "z": -43.66
+        },
+        "face_position": {
+          "x": 119.13,
+          "y": -1.22,
+          "z": -43.91
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 120.94,
+          "y": -1.22,
+          "z": -50.38
+        },
+        "face_position": {
+          "x": 119.7,
+          "y": -1.22,
+          "z": -48.81
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      241.0,
+      430.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 447.92,
+          "y": 94.63,
+          "z": 405.54
+        },
+        "face_position": {
+          "x": 449.8,
+          "y": 94.63,
+          "z": 404.88
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 444.81,
+          "y": 91.86,
+          "z": 394.98
+        },
+        "face_position": {
+          "x": 446.51,
+          "y": 91.86,
+          "z": 393.92
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 399.84,
+          "y": 82.4,
+          "z": 270.34
+        },
+        "face_position": {
+          "x": 401.28,
+          "y": 82.4,
+          "z": 268.95
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 382.8,
+          "y": 78.66,
+          "z": 250.09
+        },
+        "face_position": {
+          "x": 383.58,
+          "y": 78.66,
+          "z": 248.24
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 339.02,
+          "y": 76.28,
+          "z": 256.65
+        },
+        "face_position": {
+          "x": 338.36,
+          "y": 76.28,
+          "z": 254.76
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      429.0,
+      -736.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 410.24,
+          "y": -144.58,
+          "z": -634.68
+        },
+        "face_position": {
+          "x": 410.8,
+          "y": -144.58,
+          "z": -636.6
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 393.74,
+          "y": -146.83,
+          "z": -636.77
+        },
+        "face_position": {
+          "x": 393.89,
+          "y": -146.83,
+          "z": -638.76
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 372.75,
+          "y": -150.69,
+          "z": -646.85
+        },
+        "face_position": {
+          "x": 373.38,
+          "y": -150.69,
+          "z": -648.75
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 346.45,
+          "y": -154.54,
+          "z": -653.52
+        },
+        "face_position": {
+          "x": 347.03,
+          "y": -154.54,
+          "z": -655.43
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 341.03,
+          "y": -154.55,
+          "z": -654.65
+        },
+        "face_position": {
+          "x": 341.52,
+          "y": -154.55,
+          "z": -656.59
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 332.34,
+          "y": -154.56,
+          "z": -658.08
+        },
+        "face_position": {
+          "x": 332.83,
+          "y": -154.56,
+          "z": -660.02
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      639.0,
+      48.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 615.35,
+          "y": 160.22,
+          "z": 65.23
+        },
+        "face_position": {
+          "x": 614.55,
+          "y": 160.22,
+          "z": 63.39
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 611.72,
+          "y": 158.98,
+          "z": 66.69
+        },
+        "face_position": {
+          "x": 611.16,
+          "y": 158.98,
+          "z": 64.77
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 605.54,
+          "y": 156.92,
+          "z": 67.57
+        },
+        "face_position": {
+          "x": 605.8,
+          "y": 156.92,
+          "z": 65.59
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 599.85,
+          "y": 155.26,
+          "z": 66.23
+        },
+        "face_position": {
+          "x": 600.11,
+          "y": 155.26,
+          "z": 64.24
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 594.09,
+          "y": 152.97,
+          "z": 62.47
+        },
+        "face_position": {
+          "x": 595.27,
+          "y": 152.97,
+          "z": 60.86
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 588.16,
+          "y": 151.23,
+          "z": 61.4
+        },
+        "face_position": {
+          "x": 588.11,
+          "y": 151.23,
+          "z": 59.41
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 584.58,
+          "y": 150.32,
+          "z": 61.79
+        },
+        "face_position": {
+          "x": 584.33,
+          "y": 150.32,
+          "z": 59.8
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 580.93,
+          "y": 148.96,
+          "z": 63.28
+        },
+        "face_position": {
+          "x": 580.29,
+          "y": 148.96,
+          "z": 61.39
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 577.33,
+          "y": 147.61,
+          "z": 64.9
+        },
+        "face_position": {
+          "x": 576.68,
+          "y": 147.61,
+          "z": 63.01
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1310,
+    "mission_area_center_xz": [
+      -137.0,
+      -748.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -141.09,
+          "y": -191.18,
+          "z": -757.31
+        },
+        "face_position": {
+          "x": -140.56,
+          "y": -190.76,
+          "z": -754.53
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -138.91,
+          "y": -191.34,
+          "z": -759.77
+        },
+        "face_position": {
+          "x": -138.8,
+          "y": -190.63,
+          "z": -757.05
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -136.42,
+          "y": -191.21,
+          "z": -760.72
+        },
+        "face_position": {
+          "x": -137.05,
+          "y": -191.3,
+          "z": -758.74
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -134.73,
+          "y": -191.29,
+          "z": -760.93
+        },
+        "face_position": {
+          "x": -134.76,
+          "y": -191.29,
+          "z": -758.93
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -131.86,
+          "y": -191.21,
+          "z": -760.27
+        },
+        "face_position": {
+          "x": -132.96,
+          "y": -191.21,
+          "z": -758.6
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -127.96,
+          "y": -191.25,
+          "z": -758.61
+        },
+        "face_position": {
+          "x": -129.03,
+          "y": -191.25,
+          "z": -756.92
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      -684.0,
+      630.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -628.67,
+          "y": 113.6,
+          "z": 588.12
+        },
+        "face_position": {
+          "x": -630.6,
+          "y": 113.6,
+          "z": 588.65
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -648.27,
+          "y": 113.6,
+          "z": 575.24
+        },
+        "face_position": {
+          "x": -649.37,
+          "y": 113.6,
+          "z": 576.91
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -677.57,
+          "y": 113.6,
+          "z": 578.76
+        },
+        "face_position": {
+          "x": -679.52,
+          "y": 113.6,
+          "z": 579.18
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -706.48,
+          "y": 113.6,
+          "z": 584.92
+        },
+        "face_position": {
+          "x": -708.44,
+          "y": 113.6,
+          "z": 585.34
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -630.66,
+          "y": 113.6,
+          "z": 626.04
+        },
+        "face_position": {
+          "x": -629.96,
+          "y": 113.6,
+          "z": 627.91
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -633.68,
+          "y": 113.77,
+          "z": 656.07
+        },
+        "face_position": {
+          "x": -633.97,
+          "y": 113.77,
+          "z": 658.05
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      -633.0,
+      248.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -627.12,
+          "y": 185.58,
+          "z": 256.4
+        },
+        "face_position": {
+          "x": -628.5,
+          "y": 185.58,
+          "z": 254.96
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -622.52,
+          "y": 185.2,
+          "z": 251.14
+        },
+        "face_position": {
+          "x": -624.44,
+          "y": 185.2,
+          "z": 250.59
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -622.46,
+          "y": 185.2,
+          "z": 242.65
+        },
+        "face_position": {
+          "x": -624.22,
+          "y": 185.2,
+          "z": 243.6
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -647.53,
+          "y": 185.2,
+          "z": 243.5
+        },
+        "face_position": {
+          "x": -645.6,
+          "y": 185.2,
+          "z": 244.05
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -647.94,
+          "y": 185.2,
+          "z": 250.09
+        },
+        "face_position": {
+          "x": -646.01,
+          "y": 185.2,
+          "z": 249.56
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -642.76,
+          "y": 185.2,
+          "z": 258.2
+        },
+        "face_position": {
+          "x": -641.45,
+          "y": 185.2,
+          "z": 256.69
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      -604.0,
+      -542.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -631.65,
+          "y": 204.03,
+          "z": -430.36
+        },
+        "face_position": {
+          "x": -631.17,
+          "y": 204.03,
+          "z": -432.3
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -639.85,
+          "y": 204.17,
+          "z": -433.75
+        },
+        "face_position": {
+          "x": -639.32,
+          "y": 204.17,
+          "z": -435.68
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -649.74,
+          "y": 204.17,
+          "z": -437.31
+        },
+        "face_position": {
+          "x": -648.9,
+          "y": 204.17,
+          "z": -439.13
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -656.75,
+          "y": 204.17,
+          "z": -441.27
+        },
+        "face_position": {
+          "x": -655.91,
+          "y": 204.17,
+          "z": -443.08
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      -232.0,
+      -456.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -239.63,
+          "y": 146.2,
+          "z": -453.62
+        },
+        "face_position": {
+          "x": -237.76,
+          "y": 146.2,
+          "z": -454.33
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -231.21,
+          "y": 146.2,
+          "z": -446.69
+        },
+        "face_position": {
+          "x": -230.82,
+          "y": 146.2,
+          "z": -448.66
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -222.14,
+          "y": 146.2,
+          "z": -449.06
+        },
+        "face_position": {
+          "x": -223.39,
+          "y": 146.2,
+          "z": -450.62
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -219.92,
+          "y": 146.2,
+          "z": -460.68
+        },
+        "face_position": {
+          "x": -221.89,
+          "y": 146.2,
+          "z": -460.35
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -227.2,
+          "y": 146.2,
+          "z": -466.55
+        },
+        "face_position": {
+          "x": -227.49,
+          "y": 146.2,
+          "z": -464.57
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -237.92,
+          "y": 146.2,
+          "z": -462.87
+        },
+        "face_position": {
+          "x": -236.13,
+          "y": 146.2,
+          "z": -461.99
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      -70.0,
+      641.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": -55.92,
+          "y": 166.38,
+          "z": 654.9
+        },
+        "face_position": {
+          "x": -57.27,
+          "y": 166.38,
+          "z": 653.43
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -70.15,
+          "y": 166.5,
+          "z": 659.84
+        },
+        "face_position": {
+          "x": -70.01,
+          "y": 166.5,
+          "z": 657.84
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -83.04,
+          "y": 166.38,
+          "z": 654.43
+        },
+        "face_position": {
+          "x": -81.97,
+          "y": 166.38,
+          "z": 652.74
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -88.26,
+          "y": 166.43,
+          "z": 638.39
+        },
+        "face_position": {
+          "x": -86.26,
+          "y": 166.43,
+          "z": 638.53
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -81.55,
+          "y": 166.38,
+          "z": 626.22
+        },
+        "face_position": {
+          "x": -80.16,
+          "y": 166.38,
+          "z": 627.66
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": -64.78,
+          "y": 166.38,
+          "z": 622.45
+        },
+        "face_position": {
+          "x": -65.22,
+          "y": 166.38,
+          "z": 624.4
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      530.0,
+      50.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 536.7,
+          "y": 185.88,
+          "z": 58.97
+        },
+        "face_position": {
+          "x": 535.23,
+          "y": 185.88,
+          "z": 57.62
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 539.84,
+          "y": 185.87,
+          "z": 46.27
+        },
+        "face_position": {
+          "x": 537.94,
+          "y": 185.87,
+          "z": 46.89
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 530.58,
+          "y": 185.87,
+          "z": 37.9
+        },
+        "face_position": {
+          "x": 530.23,
+          "y": 185.87,
+          "z": 39.87
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 519.58,
+          "y": 186.21,
+          "z": 41.65
+        },
+        "face_position": {
+          "x": 520.31,
+          "y": 186.21,
+          "z": 43.51
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 516.08,
+          "y": 186.13,
+          "z": 51.46
+        },
+        "face_position": {
+          "x": 517.51,
+          "y": 186.13,
+          "z": 52.86
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 523.34,
+          "y": 185.88,
+          "z": 61.52
+        },
+        "face_position": {
+          "x": 524.21,
+          "y": 185.88,
+          "z": 59.72
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      583.0,
+      767.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 572.24,
+          "y": 186.19,
+          "z": 768.58
+        },
+        "face_position": {
+          "x": 574.22,
+          "y": 186.19,
+          "z": 768.87
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 577.12,
+          "y": 186.19,
+          "z": 759.21
+        },
+        "face_position": {
+          "x": 579.09,
+          "y": 186.19,
+          "z": 758.84
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 587.65,
+          "y": 186.19,
+          "z": 758.51
+        },
+        "face_position": {
+          "x": 588.65,
+          "y": 186.19,
+          "z": 760.24
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 593.59,
+          "y": 186.19,
+          "z": 767.82
+        },
+        "face_position": {
+          "x": 591.87,
+          "y": 186.19,
+          "z": 768.83
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 588.62,
+          "y": 186.19,
+          "z": 776.62
+        },
+        "face_position": {
+          "x": 586.76,
+          "y": 186.19,
+          "z": 777.34
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 577.53,
+          "y": 186.19,
+          "z": 777.34
+        },
+        "face_position": {
+          "x": 577.08,
+          "y": 186.19,
+          "z": 775.39
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  },
+  {
+    "territory_id": 1319,
+    "mission_area_center_xz": [
+      674.0,
+      570.0
+    ],
+    "spots": [
+      {
+        "fishing_position": {
+          "x": 722.37,
+          "y": 186.39,
+          "z": 558.33
+        },
+        "face_position": {
+          "x": 723.14,
+          "y": 186.39,
+          "z": 556.49
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 714.41,
+          "y": 186.47,
+          "z": 546.75
+        },
+        "face_position": {
+          "x": 716.4,
+          "y": 186.47,
+          "z": 546.55
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 723.24,
+          "y": 186.47,
+          "z": 534.36
+        },
+        "face_position": {
+          "x": 723.92,
+          "y": 186.47,
+          "z": 536.24
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 736.92,
+          "y": 186.47,
+          "z": 538.53
+        },
+        "face_position": {
+          "x": 735.3,
+          "y": 186.47,
+          "z": 539.7
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 737.72,
+          "y": 186.47,
+          "z": 553.11
+        },
+        "face_position": {
+          "x": 735.94,
+          "y": 186.47,
+          "z": 552.19
+        },
+        "rotation_tolerance": 0.1
+      },
+      {
+        "fishing_position": {
+          "x": 729.35,
+          "y": 186.47,
+          "z": 558.74
+        },
+        "face_position": {
+          "x": 728.92,
+          "y": 186.47,
+          "z": 556.79
+        },
+        "rotation_tolerance": 0.1
+      }
+    ]
+  }
+]

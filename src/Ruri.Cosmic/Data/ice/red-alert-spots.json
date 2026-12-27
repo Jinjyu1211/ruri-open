@@ -1,0 +1,362 @@
+[
+  {
+    "map_marker_row_id": 38,
+    "position": {
+      "x": -72.76,
+      "y": 51.0,
+      "z": 768.64
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 39,
+    "position": {
+      "x": -464.5,
+      "y": 37.89,
+      "z": -69.89
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 40,
+    "position": {
+      "x": 176.24,
+      "y": 9.4,
+      "z": 560.07
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 41,
+    "position": {
+      "x": -91.58,
+      "y": 19.32,
+      "z": -241.99
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 42,
+    "position": {
+      "x": -219.93,
+      "y": 24.16,
+      "z": 209.98
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 43,
+    "position": {
+      "x": 34.86,
+      "y": 34.38,
+      "z": -349.75
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 44,
+    "position": {
+      "x": 845.9,
+      "y": -58.44,
+      "z": -390.45
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 45,
+    "position": {
+      "x": 497.36,
+      "y": -115.32,
+      "z": -845.65
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 46,
+    "position": {
+      "x": 379.62,
+      "y": 51.39,
+      "z": 704.14
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 47,
+    "position": {
+      "x": 99.66,
+      "y": 18.11,
+      "z": -209.8
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 48,
+    "position": {
+      "x": 539.43,
+      "y": 36.38,
+      "z": 49.89
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 49,
+    "position": {
+      "x": 654.32,
+      "y": 52.0,
+      "z": 100.13
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 83,
+    "position": {
+      "x": 417.57,
+      "y": 52.0,
+      "z": -445.41
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 84,
+    "position": {
+      "x": 432.76,
+      "y": 54.13,
+      "z": -169.8
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 85,
+    "position": {
+      "x": 169.79,
+      "y": 41.0,
+      "z": -210.79
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 86,
+    "position": {
+      "x": -615.3,
+      "y": 8.26,
+      "z": -515.45
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 87,
+    "position": {
+      "x": 239.77,
+      "y": 133.83,
+      "z": -704.44
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 88,
+    "position": {
+      "x": -506.27,
+      "y": -8.42,
+      "z": -751.29
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 89,
+    "position": {
+      "x": 10.1,
+      "y": 7.98,
+      "z": 339.7
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 90,
+    "position": {
+      "x": 410.29,
+      "y": 18.9,
+      "z": 25.14
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 91,
+    "position": {
+      "x": 407.15,
+      "y": -229.45,
+      "z": 224.76
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 92,
+    "position": {
+      "x": 544.42,
+      "y": -251.07,
+      "z": 634.55
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 93,
+    "position": {
+      "x": 148.96,
+      "y": -9.99,
+      "z": 487.46
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 94,
+    "position": {
+      "x": -488.32,
+      "y": 25.05,
+      "z": 35.65
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 101,
+    "position": {
+      "x": 77.05,
+      "y": -58.69,
+      "z": -475.25
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 102,
+    "position": {
+      "x": -189.71,
+      "y": -0.07,
+      "z": -61.36
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 103,
+    "position": {
+      "x": -572.1,
+      "y": 22.7,
+      "z": 156.11
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 104,
+    "position": {
+      "x": -369.71,
+      "y": 104.98,
+      "z": 876.68
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 105,
+    "position": {
+      "x": 584.29,
+      "y": -60.42,
+      "z": -429.47
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 106,
+    "position": {
+      "x": 125.37,
+      "y": 0.64,
+      "z": -68.72
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 107,
+    "position": {
+      "x": -669.31,
+      "y": -88.5,
+      "z": -453.18
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 108,
+    "position": {
+      "x": -127.96,
+      "y": 0.27,
+      "z": -50.0
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 185,
+    "position": {
+      "x": -37.54,
+      "y": 185.1,
+      "z": 352.42
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 186,
+    "position": {
+      "x": -660.01,
+      "y": 184.99,
+      "z": 292.33
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 187,
+    "position": {
+      "x": 13.88,
+      "y": 165.01,
+      "z": 124.97
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 188,
+    "position": {
+      "x": 300.0,
+      "y": 165.1,
+      "z": 13.52
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 189,
+    "position": {
+      "x": -367.0,
+      "y": 146.96,
+      "z": 426.96
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 190,
+    "position": {
+      "x": -235.59,
+      "y": 145.15,
+      "z": -504.55
+    },
+    "npc_option_index": 1
+  },
+  {
+    "map_marker_row_id": 191,
+    "position": {
+      "x": 739.87,
+      "y": 184.28,
+      "z": 514.36
+    },
+    "npc_option_index": 0
+  },
+  {
+    "map_marker_row_id": 192,
+    "position": {
+      "x": -353.96,
+      "y": 165.1,
+      "z": 226.09
+    },
+    "npc_option_index": 1
+  }
+]

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <RootNamespace>Ruri.Crafting</RootNamespace>
+    <!-- The solver runs on wall-clock budgets (5 s preflight). The dev plugin is the Debug
+         build, and unoptimized it is about 2x slower: an HQ preflight that solves in 2.3 s
+         optimized ran out of budget at 5 s (recipe 37812, 2026-10-21). Always optimize it. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ruri.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ruri.Core\Ruri.Core.csproj" />
+  </ItemGroup>
+</Project>

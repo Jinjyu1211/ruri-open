@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Offline export of NPC shop and crafter/gatherer gear data from the local CN client
+    (sqpack via Lumina). Not part of Ruri.sln; Lumina is referenced from the local
+    XIVLauncherCN dev hooks directory and never copied into the repository.
+    Output feeds tools/garland-data (which list of Garland docs to fetch) and cross-checks
+    the bundled snapshot against the client.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Ruri.DataExport</RootNamespace>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <LuminaDir Condition="'$(LuminaDir)' == ''">$(APPDATA)\XIVLauncherCN\addon\Hooks\dev</LuminaDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ruri.Core\Ruri.Core.csproj" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\ClientVendorCatalogBuilder.cs" Link="Adapters\ClientVendorCatalogBuilder.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\ClientCrafterGearReader.cs" Link="Adapters\ClientCrafterGearReader.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Lumina">
+      <HintPath>$(LuminaDir)\Lumina.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Lumina.Excel">
+      <HintPath>$(LuminaDir)\Lumina.Excel.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

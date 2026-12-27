@@ -1,0 +1,170 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Ruri.Tests</RootNamespace>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\CraftActionJobResolver.cs"
+             Link="Adapters\CraftActionJobResolver.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\TradeContextMenuPolicy.cs"
+             Link="Adapters\TradeContextMenuPolicy.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\MateriaExtractionPolicy.cs"
+             Link="Adapters\MateriaExtractionPolicy.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\RecipeConditionPolicy.cs"
+             Link="Adapters\RecipeConditionPolicy.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\QuestRunMonitor.cs"
+             Link="Adapters\QuestRunMonitor.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\BuiltInGatheringRunPolicy.cs"
+             Link="Adapters\BuiltInGatheringRunPolicy.cs" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Ruri.Plugin\WorkspaceShortcutPolicy.cs"
+             Link="Plugin\WorkspaceShortcutPolicy.cs" />
+    <ProjectReference Include="..\..\src\Ruri.Core\Ruri.Core.csproj" />
+    <ProjectReference Include="..\..\src\Ruri.Planning\Ruri.Planning.csproj" />
+    <ProjectReference Include="..\..\src\Ruri.Crafting\Ruri.Crafting.csproj" />
+    <ProjectReference Include="..\..\src\Ruri.Infrastructure\Ruri.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Ruri.Quests\Ruri.Quests.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Pure UI policies and palette (no Dalamud / ImGui dependency). -->
+    <Compile Include="..\..\src\Ruri.Plugin\Ui\Policy\*.cs" LinkBase="Plugin\Ui\Policy" />
+    <EmbeddedResource Include="..\..\src\Ruri.Plugin\Data\changelog.json" LogicalName="Ruri.changelog.json" Link="Plugin\changelog.json" />
+    <Compile Include="..\..\src\Ruri.Plugin\Ui\Lumin\LuminPalette.cs" Link="Plugin\Ui\Lumin\LuminPalette.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Ui\Lumin\LuminModels.cs" Link="Plugin\Ui\Lumin\LuminModels.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Ui\Lumin\LuminScheme.cs" Link="Plugin\Ui\Lumin\LuminScheme.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Ruri.Plugin\Models\OrderDraft.cs"
+             Link="Plugin\Models\OrderDraft.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\PluginOperationController.cs"
+             Link="PluginOperationController.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\PluginDataInitializer.cs"
+             Link="PluginDataInitializer.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\QuickProductionController.cs"
+             Link="QuickProductionController.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\MarketPlanningUiPolicy.cs"
+             Link="MarketPlanningUiPolicy.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\DirectPurchaseController.cs"
+             Link="DirectPurchaseController.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Modes\PerpetualOrdersModeRunner.cs"
+             Link="Modes\PerpetualOrdersModeRunner.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Modes\AssistModeRunner.cs"
+             Link="Modes\AssistModeRunner.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Modes\OrdersModeRunner.cs"
+             Link="Modes\OrdersModeRunner.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Modes\DeveloperModeRunner.cs"
+             Link="Modes\DeveloperModeRunner.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Modes\UnavailableOperationModeRunner.cs"
+             Link="Modes\UnavailableOperationModeRunner.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Modes\QuestionableLevelingModeRunner.cs"
+             Link="Modes\QuestionableLevelingModeRunner.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\Modes\EngineFirstQuestService.cs"
+             Link="Modes\EngineFirstQuestService.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\LogFileWriter.cs"
+             Link="Plugin\LogFileWriter.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\Quests\QuestConflictModules.cs"
+             Link="Adapters\Quests\QuestConflictModules.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\Quests\QuestConflictRecord.cs"
+             Link="Adapters\Quests\QuestConflictRecord.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\Quests\RuriQuestWork.cs"
+             Link="Adapters\Quests\RuriQuestWork.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\CraftSessionStartPolicy.cs"
+             Link="Adapters\CraftSessionStartPolicy.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\BuiltInGatheringAdapter.cs"
+             Link="Adapters\BuiltInGatheringAdapter.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\IGatheringUiCloser.cs"
+             Link="Adapters\IGatheringUiCloser.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\BuiltInFishingDataProvider.cs"
+             Link="Adapters\BuiltInFishingDataProvider.cs" />
+    <!-- Pure parts of the built-in gathering engine (no Dalamud / Lumina dependency). -->
+    <Compile Include="..\..\src\Ruri.Gathering\Game\NavigationIpc.cs" Link="Gathering\NavigationIpc.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Data\EorzeaTime.cs" Link="Gathering\EorzeaTime.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Data\CatalogModels.cs" Link="Gathering\CatalogModels.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Runtime\GatherRotation.cs" Link="Gathering\GatherRotation.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Runtime\GatherAlternatives.cs" Link="Gathering\GatherAlternatives.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Runtime\NodePlanner.cs" Link="Gathering\NodePlanner.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Runtime\TimedNodeMemory.cs" Link="Gathering\TimedNodeMemory.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Runtime\TravelRules.cs" Link="Gathering\TravelRules.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Data\DiademWindmires.cs" Link="Gathering\DiademWindmires.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Data\DiademChains.cs" Link="Gathering\DiademChains.cs" />
+    <Compile Include="..\..\src\Ruri.Gathering\Data\FishingSpotPositions.cs" Link="Gathering\FishingSpotPositions.cs" />
+    <EmbeddedResource Include="..\..\src\Ruri.Gathering\Data\fishing_spot_positions.json"
+                      LogicalName="Ruri.Gathering.Data.fishing_spot_positions.json" Link="Gathering\fishing_spot_positions.json" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\GatheringUiClosePlanner.cs"
+             Link="Adapters\GatheringUiClosePlanner.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\VnavmeshIpcNavigator.cs"
+             Link="Adapters\VnavmeshIpcNavigator.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\LifestreamIpcNavigator.cs"
+             Link="Adapters\LifestreamIpcNavigator.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\SameDataCenterPurchaseService.cs"
+             Link="Adapters\SameDataCenterPurchaseService.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\NativeWorldTravelContract.cs"
+             Link="Adapters\NativeWorldTravelContract.cs" />
+    <!-- NativeTelepo.cs and NativeWorldTravel.cs reference Lumina sheets that are
+         unavailable in the offline test build; stubs provide the symbols instead. -->
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\BuiltInFishingService.cs"
+             Link="Adapters\BuiltInFishingService.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\FishingIds.cs" Link="Fishing\FishingIds.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\FishingPlan.cs" Link="Fishing\FishingPlan.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\FishingPlanner.cs" Link="Fishing\FishingPlanner.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\InPlaceFishPlanner.cs" Link="Fishing\InPlaceFishPlanner.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\CollectablePrompt.cs" Link="Fishing\CollectablePrompt.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\FishingDecider.cs" Link="Fishing\FishingDecider.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\FishingAutomaton.cs" Link="Fishing\FishingAutomaton.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\Spearfishing.cs" Link="Fishing\Spearfishing.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\SpearfishPatrol.cs" Link="Fishing\SpearfishPatrol.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\SpearSession.cs" Link="Fishing\SpearSession.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\SpearInteraction.cs" Link="Fishing\SpearInteraction.cs" />
+    <Compile Include="..\..\src\Ruri.Fishing\BiteTimeBook.cs" Link="Fishing\BiteTimeBook.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\FishingAutomationService.InPlace.cs"
+             Link="Adapters\FishingAutomationService.InPlace.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\FishingAutomationService.cs"
+             Link="Adapters\FishingAutomationService.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniToolboxPurchaseAdapter.cs"
+             Link="Adapters\OmniToolboxPurchaseAdapter.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\MarketRequestObservation.cs"
+             Link="Adapters\MarketRequestObservation.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\IOmniMarketPurchaseBridge.cs"
+             Link="Adapters\IOmniMarketPurchaseBridge.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\IOmniNpcPurchaseBridge.cs"
+             Link="Adapters\IOmniNpcPurchaseBridge.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniOperation.cs"
+             Link="Adapters\OmniOperation.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\DailyRoutinesMarketBoardSilencer.cs"
+             Link="Adapters\DailyRoutinesMarketBoardSilencer.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniToolboxIpc.cs"
+             Link="Adapters\OmniToolboxIpc.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniVendorRouteCatalog.cs"
+             Link="Adapters\OmniVendorRouteCatalog.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\DailyRoutinesRetainerContract.cs"
+             Link="Adapters\DailyRoutinesRetainerContract.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\DailyRoutinesWorldTravel.cs"
+             Link="Adapters\DailyRoutinesWorldTravel.cs" />
+  </ItemGroup>
+  <!-- Freeze/hang audit (2026-10-13): framework read gate and consumable restock fakes. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\FrameworkThreadGate.cs"
+             Link="Adapters\FrameworkThreadGate.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\CraftingConsumablePurchaseService.cs"
+             Link="Adapters\CraftingConsumablePurchaseService.cs" />
+  </ItemGroup>
+  <!-- Pure parts of Ruri.Cosmic (Data/Config/Logic + Dalamud-free engine); Game/ and UI/ are not linked. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Ruri.Cosmic\Data\*.cs" LinkBase="Cosmic\Data" />
+    <Compile Include="..\..\src\Ruri.Cosmic\Config\*.cs" LinkBase="Cosmic\Config" />
+    <Compile Include="..\..\src\Ruri.Cosmic\Logic\*.cs" LinkBase="Cosmic\Logic" />
+    <Compile Include="..\..\src\Ruri.Cosmic\Runtime\*.cs" LinkBase="Cosmic\Runtime" />
+  </ItemGroup>
+</Project>

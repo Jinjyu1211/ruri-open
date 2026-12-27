@@ -1,0 +1,40 @@
+<Project Sdk="Dalamud.CN.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Ruri</RootNamespace>
+    <AssemblyName>ruri</AssemblyName>
+    <Version>0.1.9.5</Version>
+    <Authors>kano</Authors>
+    <Description>微风如歌 随雨低吟 终将抵达 光之所栖</Description>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <NoWarn>CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ruri.Core\Ruri.Core.csproj" />
+    <ProjectReference Include="..\Ruri.Planning\Ruri.Planning.csproj" />
+    <ProjectReference Include="..\Ruri.Crafting\Ruri.Crafting.csproj" />
+    <ProjectReference Include="..\Ruri.Adapters.Dalamud\Ruri.Adapters.Dalamud.csproj" />
+    <ProjectReference Include="..\Ruri.Infrastructure\Ruri.Infrastructure.csproj" />
+    <ProjectReference Include="..\Ruri.Cosmic\Ruri.Cosmic.csproj" />
+    <ProjectReference Include="..\Ruri.Quests\Ruri.Quests.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data\changelog.json" LogicalName="Ruri.changelog.json" />
+    <None Update="ruri.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="images\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\LICENSE" Link="LICENSE">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,65 @@
+## Build results
+bin/
+obj/
+out/
+
+## IDE
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Dalamud dev plugin
+dev/
+
+## Never include proprietary artifacts
+*.dll
+*.pfx
+*.key
+db.bin
+.env
+secrets.json
+
+## OS
+Thumbs.db
+.DS_Store
+
+## Logs
+*.log
+
+## Local verification and generated packages
+artifacts/
+TestResults/
+.superpowers/
+*.zip
+*.7z
+*.tar.gz
+*.bak
+*.tmp
+*_backup*.py
+
+## Python tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+## Credentials and machine-local configuration
+.env.*
+!.env.example
+*.pem
+*.p12
+*.p8
+id_rsa*
+id_ed25519*
+*.local.json
+*.local.props
+
+## Databases
+*.db
+*.sqlite
+*.sqlite3
