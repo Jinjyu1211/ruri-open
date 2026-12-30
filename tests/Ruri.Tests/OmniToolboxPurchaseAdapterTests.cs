@@ -709,7 +709,7 @@ public sealed class OmniToolboxPurchaseAdapterTests
         var bridge = AvailableBridge() with
         {
             Snapshot = OmniMarketPurchaseSnapshot.Unavailable(
-                "Omni 模块 VoidPurchase 未启用，请在 Omni Toolbox 中开启", "1.1.7.4", pluginLoaded: true, isCompatible: true),
+                "Omni 模块 VoidMarketBoard 未启用，请在 Omni Toolbox 中开启", "1.1.7.4", pluginLoaded: true, isCompatible: true),
         };
         using var adapter = CreateAdapter(bridge);
 
@@ -717,7 +717,7 @@ public sealed class OmniToolboxPurchaseAdapterTests
 
         Assert.Equal(ExternalRunDisposition.Rejected, result.Disposition);
         Assert.Equal(PurchaseFailureKind.ProviderUnavailable, result.PurchaseFailure);
-        Assert.Contains("VoidPurchase 未启用", result.Detail);
+        Assert.Contains("VoidMarketBoard 未启用", result.Detail);
         Assert.Empty(bridge.Requests);
     }
 
@@ -727,7 +727,7 @@ public sealed class OmniToolboxPurchaseAdapterTests
         var marketBridge = AvailableBridge() with
         {
             Snapshot = OmniMarketPurchaseSnapshot.Unavailable(
-                "Omni 模块 VoidPurchase 未启用，请在 Omni Toolbox 中开启", "1.1.8.1", pluginLoaded: true, isCompatible: true),
+                "Omni 模块 VoidMarketBoard 未启用，请在 Omni Toolbox 中开启", "1.1.8.1", pluginLoaded: true, isCompatible: true),
         };
         var npcBridge = AvailableNpcBridge();
         using var adapter = new OmniToolboxPurchaseAdapter(
@@ -743,7 +743,7 @@ public sealed class OmniToolboxPurchaseAdapterTests
 
         Assert.True(vendor.IsAvailable);
         Assert.False(market.IsAvailable);
-        Assert.Contains("VoidPurchase 未启用", market.Detail);
+        Assert.Contains("VoidMarketBoard 未启用", market.Detail);
 
         npcBridge = AvailableNpcBridge() with
         {

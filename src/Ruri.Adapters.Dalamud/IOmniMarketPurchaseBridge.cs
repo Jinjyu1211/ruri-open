@@ -32,7 +32,7 @@ public readonly record struct OmniMarketPurchaseSnapshot(
 }
 
 /// <summary>
-/// Omni Toolbox market-board purchase (module <c>VoidPurchase</c>) over its official IPC.
+/// Omni Toolbox market-board purchase (module <c>VoidMarketBoard</c>) over its official IPC.
 /// Every call is asynchronous: Omni handles the request on a later framework tick, so callers
 /// must await and never block the framework thread on these tasks.
 /// </summary>

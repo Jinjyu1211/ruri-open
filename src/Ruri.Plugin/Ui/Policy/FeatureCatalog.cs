@@ -152,10 +152,10 @@ internal static class FeatureCatalog
 
         // ---- 物品 ----
         new("delivery", "玩家发货", FeatureGroup.Items, new(NavPage.Delivery, 0), "交易 给人", ["player delivery"]),
-        new("listing", "雇员上架", FeatureGroup.Items, new(NavPage.Delivery, 1), "市场板 出售 传唤铃", ["retainer listing", "上架"]),
+        new("listing", "雇员上架", FeatureGroup.Items, new(NavPage.Delivery, 1), "市场板 出售 传唤铃", ["retainer listing", "上架"], Testing: true),
         new("retainer", "雇员整理", FeatureGroup.Items, new(NavPage.Inventory, Card: "inv-retainer"), "合并 存入 补足 排序 取材料",
             ["雇员整理", "雇员整理预览", "从雇员取材料", "存入一组", "查看雇员窗口"], [Hub, Vnav]),
-        new("reprice", "雇员改价", FeatureGroup.Items, new(NavPage.Inventory, Card: "inv-reprice"), "市场板 降价", ["改价", "改价预览"], [Hub, Vnav]),
+        new("reprice", "雇员改价", FeatureGroup.Items, new(NavPage.Inventory, Card: "inv-reprice"), "市场板 降价", ["改价", "改价预览"], [Hub, Vnav], Testing: true),
         new("reduction", "精选", FeatureGroup.Items, new(NavPage.Inventory, Card: "inv-reduce"), "精选收藏品 晶砂", ["精选", "精选预览"], [Hub], ReductionQuest),
         new("desynth", "分解", FeatureGroup.Items, new(NavPage.Inventory, Card: "inv-desynth"), "装备分解 拆解", ["分解", "分解预览", "desynthesis"], [Hub]),
         new("clean-gains", "清理新物品", FeatureGroup.Items, new(NavPage.Inventory, Card: "inv-gains"), "背包 丢弃 任务得到", ["清理新物品", "清理新物品预览"], [Hub], Testing: true),
@@ -166,7 +166,7 @@ internal static class FeatureCatalog
             "自动修理 精制 最优装备 暗物质", ["auto repair", "extract materia", "equip optimal gear"]),
         new("purchase", "市场购买", FeatureGroup.System, new(NavPage.Settings, Section: SettingsSection.General, Card: "settings-acquire"),
             "购买范围 Omni 交易板 大区", null, [FeatureNeed.OmniToolbox]),
-        new("world-travel", "跨服", FeatureGroup.System, new(NavPage.Settings, Section: SettingsSection.General, Card: "settings-travel"), "换服务器 DailyRoutines"),
+        new("world-travel", "跨服", FeatureGroup.System, new(NavPage.Settings, Section: SettingsSection.General, Card: "settings-travel"), "换服务器 Omni", Testing: true),
         new("interface", "主题与悬浮窗", FeatureGroup.System, new(NavPage.Settings, Section: SettingsSection.Interface, Card: "settings-theme"), "夜间 日间 界面 任务悬浮窗"),
         new("plugins", "插件状态", FeatureGroup.System, new(NavPage.Diagnostics, 0), "诊断 依赖 安全 观察器", ["integration probe"]),
         new("json", "JSON 导入导出", FeatureGroup.System, new(NavPage.Diagnostics, 1), "订单 批量"),

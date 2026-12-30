@@ -300,7 +300,7 @@ public sealed class DryRunOrderOrchestratorTests
             ]),
         };
         var orchestrator = Create(expander, new StubRecipeProvider());
-        var probe = new StubSourcePurchaseExecutor(marketUnavailable: "VoidPurchase 未启用");
+        var probe = new StubSourcePurchaseExecutor(marketUnavailable: "VoidMarketBoard 未启用");
 
         var result = await orchestrator.ProcessDryRunAsync(
             """{"ItemId":40,"Quantity":3}""",
@@ -312,7 +312,7 @@ public sealed class DryRunOrderOrchestratorTests
         Assert.Equal(0, probe.Executions);
         var market = Assert.Single(result.Plan.Steps, step => step.Source == MaterialSourceType.MarketBoard);
         Assert.Equal(StepStatus.Deferred, market.Status);
-        Assert.Contains("VoidPurchase 未启用", market.FailureReason);
+        Assert.Contains("VoidMarketBoard 未启用", market.FailureReason);
         Assert.All(
             result.Plan.Steps.Where(step => step.Source == MaterialSourceType.Vendor),
             step => Assert.Equal(StepStatus.Pending, step.Status));

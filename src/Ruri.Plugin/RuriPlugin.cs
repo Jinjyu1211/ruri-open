@@ -63,7 +63,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
     private readonly DalamudInventoryProvider _inventoryProvider;
     private readonly IGameStateProvider _gameStateProvider;
     private CrafterStatsMemory? _crafterStats;
-    private DailyRoutinesWorldTravel? _dailyRoutinesWorldTravel;
+    private OmniToolboxWorldTravel? _omniWorldTravel;
     private Func<bool> _worldVisitActivitySync = static () => false;
     private int _crafterStatsSaveScheduled;
     private volatile bool _disposing;
@@ -104,7 +104,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
     private readonly OmniToolboxPurchaseAdapter _omniToolboxService;
     private readonly SameDataCenterPurchaseService _sameDataCenterPurchaseService;
     private readonly DalamudPlayerDeliveryService _deliveryService;
-    private readonly DailyRoutinesRetainerBridge _retainerBridge;
+    private readonly RetainerAutomationGuard _retainerGuard;
     private readonly DalamudRetainerListingService _retainerListingService;
     private DalamudRetainerInventoryService? _retainerInventoryService;
     private DalamudRetainerRepriceService? _retainerRepriceService;
@@ -397,7 +397,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 || condition[ConditionFlag.WaitingToVisitOtherWorld]
                 || condition[ConditionFlag.ReadyingVisitOtherWorld];
             _worldVisitTeleport = (id, token) => NativeTelepo.TeleportAsync(framework, id, 0, token);
-            _dailyRoutinesWorldTravel = new DailyRoutinesWorldTravel(pluginInterface, framework, commandManager, log, NativeChatCommand.Send);
+            _omniWorldTravel = new OmniToolboxWorldTravel(pluginInterface, log);
             lifestreamNavigator = new LifestreamIpcNavigator(
                 pluginInterface, framework, vnavmeshNavigator, _logger,
                 () => _objectTable.LocalPlayer?.CurrentWorld.IsValid == true
@@ -481,7 +481,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 () => _configuration.MarketPurchaseScope,
                 ReadHomeWorldNameAsync,
                 // DailyRoutines market modules turned off while buying come back right after the
-                // batch, not at unload: AutoRetainerWork's listing prices depend on BetterMarketBoard.
+                // batch, not at unload.
                 afterBatch: () => framework.Run(() => DailyRoutinesMarketBoardSilencer.RestoreAll(pluginInterface, log)));
             deliveryService = new DalamudPlayerDeliveryService(
                 objectTable,
@@ -493,7 +493,13 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 _inventoryProvider,
                 _productionHistoryStore,
                 itemId => _itemCatalog.Find(itemId)?.Name ?? itemId.ToString());
-            _retainerBridge = new DailyRoutinesRetainerBridge(pluginInterface, framework, log);
+            _retainerGuard = new RetainerAutomationGuard(pluginInterface, log);
+            var marketNoise = new DailyRoutinesMarketBoardSilencer(pluginInterface, log);
+            var retainerPrices = new OmniMarketPriceLookup(
+                pluginInterface, log,
+                itemId => framework.Run(() => MarketBoardMannequins.Read(itemId)),
+                // DailyRoutines' repeated searches keep the server's limit tripped; the guard turns them back on.
+                () => framework.Run(() => { marketNoise.TrySilence(); }));
             retainerInventoryTracker = new RetainerInventoryTracker(
                 framework,
                 playerState,
@@ -511,7 +517,8 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 _inventoryProvider,
                 lifestreamNavigator,
                 vnavmeshNavigator,
-                _retainerBridge,
+                retainerPrices,
+                _retainerGuard,
                 retainerInventoryTracker,
                 _productionHistoryStore);
             fishingService = new FishingAutomationService(
@@ -542,25 +549,10 @@ public sealed partial class RuriPlugin : IDalamudPlugin
             _deliveryService = deliveryService;
             _retainerListingService = retainerListingService;
             _retainerInventoryTracker = retainerInventoryTracker;
-            var autoRetainerBusy = pluginInterface.GetIpcSubscriber<bool>("AutoRetainer.PluginState.IsBusy");
-            var retainerBridge = _retainerBridge;
             var retainerSession = new RetainerBellSession(clientState, objectTable, condition, dataManager, framework, gameGui, log,
-                lifestreamNavigator, vnavmeshNavigator, () =>
-                {
-                    try
-                    {
-                        if (autoRetainerBusy.InvokeFunc())
-                            return true;
-                    }
-                    catch
-                    {
-                        // AutoRetainer not loaded: it does not compete for the retainers.
-                    }
-
-                    return retainerBridge.IsDrivingRetainers;
-                });
+                lifestreamNavigator, vnavmeshNavigator, _retainerGuard);
             _retainerInventoryService = new DalamudRetainerInventoryService(retainerSession, dataManager, log, retainerInventoryTracker);
-            _retainerRepriceService = new DalamudRetainerRepriceService(retainerSession, dataManager, log, _retainerBridge, marketRequestObserver);
+            _retainerRepriceService = new DalamudRetainerRepriceService(retainerSession, dataManager, log, retainerPrices);
             _autoTradeAssistant = new AutoTradeAssistant(framework, condition, gameGui, log);
 
             // Wire up core safety and planning components.
@@ -796,13 +788,13 @@ public sealed partial class RuriPlugin : IDalamudPlugin
     /// </summary>
     private async Task<bool> RunNativeWorldVisitUiChainAsync(string targetWorld, CancellationToken cancellationToken)
     {
-        if (_configuration.UseDailyRoutinesWorldTravel && _dailyRoutinesWorldTravel is { } fast)
+        if (_configuration.UseOmniWorldTravel && _omniWorldTravel is { } fast)
         {
-            var viaDailyRoutines = await TravelWithDailyRoutinesAsync(fast, targetWorld, cancellationToken)
+            var viaOmni = await TravelWithOmniAsync(fast, targetWorld, cancellationToken)
                 .ConfigureAwait(false);
-            if (viaDailyRoutines is { } done)
+            if (viaOmni is { } done)
                 return done;
-            _log.Information("[WorldTravel] DailyRoutines fast travel unavailable; using the native aetheryte menu.");
+            _log.Information("[WorldTravel] Omni Toolbox travel unavailable; using the native aetheryte menu.");
         }
 
         var executor = _worldVisitUiExecutor
@@ -811,26 +803,48 @@ public sealed partial class RuriPlugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// Null when DailyRoutines could not take the request (not installed, module refused): the
+    /// Null when Omni Toolbox could not take the request (not installed, module refused): the
     /// caller falls back to the native chain. Otherwise waits until the player stands on the
-    /// target world (DailyRoutines may first teleport to a city aetheryte), since the caller
+    /// target world (Omni may first teleport to a city aetheryte), since the caller
     /// treats a true return as "the visit is under way" and then only watches for arrival.
     /// </summary>
-    private async Task<bool?> TravelWithDailyRoutinesAsync(
-        DailyRoutinesWorldTravel fast,
+    private async Task<bool?> TravelWithOmniAsync(
+        OmniToolboxWorldTravel fast,
         string targetWorld,
         CancellationToken cancellationToken)
     {
         if (!fast.IsInstalled())
             return null;
         var worldId = NativeWorldTravel.ResolveWorldId(_profitDataManager, targetWorld);
-        if (worldId == 0 || !await fast.DispatchAsync(worldId, cancellationToken).ConfigureAwait(false))
+        if (worldId == 0 || await fast.StartAsync(worldId, cancellationToken).ConfigureAwait(false) is not { } operation)
             return null;
-        OperationProgress.Report($"跨服：已交给 DailyRoutines 快速跨服前往 {targetWorld}");
+        OperationProgress.Report($"跨服：已交给 Omni Toolbox 前往 {targetWorld}");
+        var settled = false;
+        try
+        {
+            var result = await WatchOmniTravelAsync(fast, operation, targetWorld, cancellationToken).ConfigureAwait(false);
+            settled = result == true;
+            return result;
+        }
+        finally
+        {
+            // Stopped, failed or replaced by the native way: Omni must not go on beside it.
+            if (!settled)
+                await fast.CancelAsync(operation).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<bool?> WatchOmniTravelAsync(
+        OmniToolboxWorldTravel fast,
+        string operation,
+        string targetWorld,
+        CancellationToken cancellationToken)
+    {
         var started = DateTime.UtcNow;
         var deadline = started + TimeSpan.FromMinutes(6);
         var startTerritory = await _framework.Run(() => _clientState.TerritoryType, cancellationToken).ConfigureAwait(false);
         var sawActivity = false;
+        var ended = 0;
         DateTime? loadingSince = null;
         while (DateTime.UtcNow < deadline)
         {
@@ -849,7 +863,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 return false;
             }
 
-            // DailyRoutines teleports to a city crystal and then queues the visit; when nothing
+            // Omni teleports to a city crystal and then queues the visit; when nothing
             // of that shows up (it refused silently, e.g. from a housing ward, 2026-11-22) the
             // native aetheryte menu takes over instead of waiting out the full 6 minutes.
             if (!sawActivity)
@@ -860,7 +874,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                     .ConfigureAwait(false);
                 if (!sawActivity && DateTime.UtcNow - started > TimeSpan.FromSeconds(30))
                 {
-                    _log.Warning($"[WorldTravel] DailyRoutines showed no travel activity toward {targetWorld} in 30s; falling back.");
+                    _log.Warning($"[WorldTravel] Omni Toolbox showed no travel activity toward {targetWorld} in 30s; falling back.");
                     return null;
                 }
             }
@@ -875,9 +889,21 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 .ConfigureAwait(false);
             if (arrived)
                 return true;
+
+            // Omni gave up (queue cancelled, refused): the native menu takes over, unless a visit is still under way.
+            var state = await fast.ReadAsync(operation, cancellationToken).ConfigureAwait(false);
+            ended = state is { IsTerminal: true, State: not OmniOperationState.Succeeded }
+                    && !await _framework.Run(() => _worldVisitActivitySync(), cancellationToken).ConfigureAwait(false)
+                ? ended + 1
+                : 0;
+            if (ended >= 6)
+            {
+                _log.Warning($"[WorldTravel] Omni Toolbox ended the travel toward {targetWorld}: {state.State} {OmniIpcText.Explain(state.Error)}; falling back.");
+                return null;
+            }
         }
 
-        _log.Warning($"[WorldTravel] DailyRoutines did not reach {targetWorld} within 6 minutes.");
+        _log.Warning($"[WorldTravel] Omni Toolbox did not reach {targetWorld} within 6 minutes.");
         return false;
     }
 
@@ -1316,13 +1342,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
 
     private bool TryStartRetainerListing(Func<CancellationToken, Task<RetainerListingResult>> run, out string? error)
     {
-        var readiness = _retainerListingService.ProbeReadiness();
-        if (!readiness.DailyRoutinesReady)
-        {
-            error = readiness.DailyRoutinesDetail;
-            return false;
-        }
-
+        // The run itself checks Omni Toolbox; the status here may be some seconds old.
         if (!_operations.TryStart(
                 "retainer listing",
                 run))
@@ -2211,6 +2231,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
         _gearsetReplacePrompt?.Dispose();
         _cosmicHost?.Dispose();
         _retainerListingService.Dispose();
+        _retainerGuard.Restore();
         _retainerInventoryTracker.Dispose();
         _vnavmeshNavigator.Dispose();
         _lifestreamNavigator.Dispose();

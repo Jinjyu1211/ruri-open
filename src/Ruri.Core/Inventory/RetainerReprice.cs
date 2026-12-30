@@ -16,7 +16,14 @@ public sealed record OwnListing(ulong RetainerId, string RetainerName, int Slot,
 public readonly record struct MarketOffer(bool Hq, uint UnitPrice, int Quantity, ulong RetainerId, bool Mannequin = false);
 
 /// <summary>A market answer received in this run. <paramref name="Complete"/> is false when the board may hold more than was read.</summary>
-public sealed record MarketSnapshot(uint ItemId, DateTimeOffset ReadAt, bool Complete, IReadOnlyList<MarketOffer> Offers);
+public sealed record MarketSnapshot(uint ItemId, DateTimeOffset ReadAt, bool Complete, IReadOnlyList<MarketOffer> Offers)
+{
+    /// <summary>Recent sales; only used when nobody sells the item.</summary>
+    public IReadOnlyList<MarketSale> History { get; init; } = [];
+}
+
+/// <summary>One finished sale from the board's history.</summary>
+public readonly record struct MarketSale(bool Hq, uint UnitPrice, DateTimeOffset At);
 
 public enum RepriceAction
 {
@@ -134,7 +141,52 @@ public static class RepriceRunPolicy
     }
 }
 
-/// <summary>Checks the price DailyRoutines gave a new listing before ruri leaves it up.</summary>
+/// <summary>The price a new listing goes up with; <paramref name="Price"/> 0 = do not list.</summary>
+public readonly record struct NewListingPrice(uint Price, string Reason);
+
+/// <summary>
+/// Prices a new listing: one gil below the cheapest other seller of the same quality, level with an own
+/// listing that is already the cheapest, and by recent sales when nobody sells it. Never below the vendor price.
+/// </summary>
+public static class NewListingPricePolicy
+{
+    private const int SalesUsed = 10;
+
+    public static NewListingPrice Decide(
+        MarketSnapshot? market, bool hq, uint sheetVendorPrice, IReadOnlySet<ulong> ownRetainers, uint undercut = 1)
+    {
+        ArgumentNullException.ThrowIfNull(ownRetainers);
+        static NewListingPrice No(string reason) => new(0, reason);
+        if (market is null)
+            return No("没查到市场价");
+        // Without them an own listing would be undercut.
+        if (ownRetainers.Count == 0)
+            return No("不知道哪些是自己的雇员");
+        var offers = market.Offers.Where(o => o.Hq == hq && !o.Mannequin && o.UnitPrice > 0).ToArray();
+        var others = offers.Where(o => !ownRetainers.Contains(o.RetainerId)).Select(static o => o.UnitPrice).DefaultIfEmpty().Min();
+        var own = offers.Where(o => ownRetainers.Contains(o.RetainerId)).Select(static o => o.UnitPrice).DefaultIfEmpty().Min();
+        uint price;
+        string reason;
+        if (own > 0 && (others == 0 ? market.Complete : own < others))
+            (price, reason) = (own, "和自己在卖的同价");
+        else if (others > 0)
+            (price, reason) = (others > undercut ? others - undercut : 1, $"别人最低 {others:N0}");
+        else if (!market.Complete)
+            return No("市场数据没读全");
+        else
+        {
+            var sales = market.History.Where(s => s.Hq == hq && s.UnitPrice > 0)
+                .OrderByDescending(static s => s.At).Take(SalesUsed).Select(static s => s.UnitPrice).Order().ToArray();
+            if (sales.Length == 0)
+                return No("没人在卖，也没有成交记录");
+            (price, reason) = (sales[(sales.Length - 1) / 2], "没人在卖，按最近成交价");
+        }
+
+        return NewListingPriceGuard.Refuse(price, sheetVendorPrice, hq) is { } refused ? No(refused) : new NewListingPrice(price, reason);
+    }
+}
+
+/// <summary>Keeps a listing from selling below what a vendor pays.</summary>
 public static class NewListingPriceGuard
 {
     /// <summary>What a vendor pays for one copy: a tenth more for HQ (rounded up).</summary>

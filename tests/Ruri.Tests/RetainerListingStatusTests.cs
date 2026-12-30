@@ -14,7 +14,7 @@ public sealed class RetainerListingStatusTests
             "正在上架",
             "雇员一号",
             true,
-            "DailyRoutines 已就绪",
+            "Omni Toolbox 已就绪",
             [
                 new RetainerListingLineStatus(
                     new RetainerListingLine(10, "测试 NQ", 7, false), 2, 5, 100, "上架中"),
@@ -64,6 +64,12 @@ public sealed class RetainerListingStatusTests
 
         Assert.True(RetainerListingUiPolicy.IsSellInventoryReady(snapshot));
     }
+
+    [Theory]
+    [InlineData(500u, 99, 500u)]
+    [InlineData(400_000_000u, 3, 333_333_333u)]
+    public void CapUnitPrice_KeepsTheTotalWithinTheClientLimit(uint price, int quantity, uint expected)
+        => Assert.Equal(expected, RetainerListingUiPolicy.CapUnitPrice(price, quantity));
 
     [Theory]
     [InlineData(999_999_999u, 1, true)]

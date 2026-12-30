@@ -347,7 +347,7 @@ public interface IExternalPurchaseService : IDisposable
 
 /// <summary>
 /// Purchase provider whose readiness depends on the source: Omni Toolbox's market board
-/// module (VoidPurchase) and NPC shop module (VoidNPCShop) are enabled independently, so
+/// module (VoidMarketBoard) and NPC shop module (VoidNPCShop) are enabled independently, so
 /// the plain <see cref="IExternalPurchaseService.ProbeAsync"/> (market board) must not gate
 /// an NPC shop step.
 /// </summary>

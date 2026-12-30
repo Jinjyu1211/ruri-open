@@ -24,9 +24,8 @@ FFXIV 国服的 Dalamud 插件：下订单后自动规划材料，并完成制�
 | 插件 | 用途 |
 |---|---|
 | Navex 或 vnavmesh | 寻路，除纯制作外都需要 |
-| Omni Toolbox | NPC 和市场购买 |
+| Omni Toolbox | NPC 和市场购买、雇员上架和改价查价（需启用「虚空市场板」）、跨服（可选） |
 | Lifestream | 传送、跨服、回家（可选） |
-| DailyRoutines | 雇员上架时查价、跨服（可选） |
 | PromeRotation、Questionable、AutoDuty、AutoRetainer | 战斗、任务、副本、雇员相关联动（可选） |
 
 常用命令：`/ruri` 打开主窗口，`/ruri stop` 停止，`/ruri ack` 解除紧急停止，`/ruri status` 查看状态。其余命令见插件安装器里的说明。
@@ -58,7 +57,7 @@ dotnet test Ruri.sln -c Release --no-build
 | [ICE](https://github.com/QiongHHHZZZ/Ices-Cosmic-Exploration) | 宇宙探索路线、钓点、基础分数据 | GPL-3.0 |
 | [Garland Tools CN](https://github.com/ClayLivince/GarlandTools-CN) | NPC 商店和生产装备数据 | MIT |
 
-只参考了做法或公开资料、没有放入代码的：AutoHook、raphael-rs、BOCCHI、FFXIVClientStructs、ChilledLeves、LeveDeliver、DailyRoutines、ffxiv_satisfy、IslandWorkshopSolver、ffxiv-datamining。
+只参考了做法或公开资料、没有放入代码的：AutoHook、raphael-rs、BOCCHI、FFXIVClientStructs、ChilledLeves、LeveDeliver、DailyRoutines、Omni Toolbox（IPC 文档）、ffxiv_satisfy、IslandWorkshopSolver、ffxiv-datamining。
 
 完整说明和许可证原文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 

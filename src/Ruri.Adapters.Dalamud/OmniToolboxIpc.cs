@@ -46,6 +46,10 @@ internal sealed class OmniToolboxIpcClient
         => TryResolve(() => _pluginInterface.GetIpcSubscriber<T1, Task<string>>(name),
             candidate => candidate.HasFunction, out gate, out problem);
 
+    public bool TryGate<T1, T2>(string name, out ICallGateSubscriber<T1, T2, Task<string>>? gate, out string? problem)
+        => TryResolve(() => _pluginInterface.GetIpcSubscriber<T1, T2, Task<string>>(name),
+            candidate => candidate.HasFunction, out gate, out problem);
+
     public bool TryGate<T1, T2, T3>(
         string name, out ICallGateSubscriber<T1, T2, T3, Task<string>>? gate, out string? problem)
         => TryResolve(() => _pluginInterface.GetIpcSubscriber<T1, T2, T3, Task<string>>(name),
@@ -144,11 +148,15 @@ internal sealed class OmniToolboxIpcClient
         return string.IsNullOrWhiteSpace(problem) ? reason : $"{reason}（{problem}）";
     }
 
-    /// <summary>Best-effort module status text such as “模块 VoidPurchase 未启用”.</summary>
+    /// <summary>Best-effort module status text such as “模块 VoidMarketBoard 未启用”.</summary>
     public async Task<string?> DescribeModuleAsync(string moduleName, CancellationToken cancellationToken)
+        => (await ReadModuleAsync(moduleName, cancellationToken).ConfigureAwait(false)).Text;
+
+    /// <summary>Whether a module is on (null = unknown), with the text of <see cref="DescribeModuleAsync"/>.</summary>
+    public async Task<(bool? Enabled, string? Text)> ReadModuleAsync(string moduleName, CancellationToken cancellationToken)
     {
         if (!TryGate<string>(ModuleGetStatusName, out var gate, out _))
-            return null;
+            return (null, null);
         try
         {
             var root = await InvokeAsync(() => gate!.InvokeFunc(moduleName), cancellationToken)
@@ -157,13 +165,13 @@ internal sealed class OmniToolboxIpcClient
             var canEnable = OmniJson.Bool(root, "canEnable");
             var reason = OmniJson.Text(root, "reason");
             if (enabled == true)
-                return $"Omni 模块 {moduleName} 已启用";
+                return (true, $"Omni 模块 {moduleName} 已启用");
             var text = $"Omni 模块 {moduleName} 未启用，请在 Omni Toolbox 中开启";
             if (canEnable == false)
                 text += "（当前不可启用" + (string.IsNullOrWhiteSpace(reason) ? "）" : $"：{reason}）");
             else if (!string.IsNullOrWhiteSpace(reason))
                 text += $"（{reason}）";
-            return text;
+            return (enabled, text);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -171,7 +179,7 @@ internal sealed class OmniToolboxIpcClient
         }
         catch
         {
-            return null;
+            return (null, null);
         }
     }
 
@@ -297,10 +305,10 @@ internal static class OmniJson
     }
 }
 
-/// <summary>Market-board purchase through <c>OmniToolbox.Market.*</c> (module VoidPurchase).</summary>
+/// <summary>Market-board purchase through <c>OmniToolbox.Market.*</c> (module VoidMarketBoard).</summary>
 public sealed class OmniToolboxIpcMarketBridge : IOmniMarketPurchaseBridge
 {
-    internal const string ModuleName = "VoidPurchase";
+    internal const string ModuleName = "VoidMarketBoard";
     internal const string GetStatusName = "OmniToolbox.Market.GetStatus";
     internal const string StartPurchaseName = "OmniToolbox.Market.StartPurchase";
     internal const string GetOperationName = "OmniToolbox.Market.GetOperation";

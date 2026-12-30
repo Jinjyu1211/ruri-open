@@ -92,8 +92,8 @@ public sealed record RetainerListingStatusSnapshot(
     RetainerListingState State,
     string Message,
     string? RetainerName,
-    bool DailyRoutinesReady,
-    string DailyRoutinesDetail,
+    bool MarketReady,
+    string MarketDetail,
     IReadOnlyList<RetainerListingLineStatus> Lines)
 {
     public static RetainerListingStatusSnapshot Idle { get; } = new(
@@ -101,7 +101,7 @@ public sealed record RetainerListingStatusSnapshot(
         "就绪",
         null,
         false,
-        "尚未检查 DailyRoutines。",
+        "尚未检查 Omni Toolbox。",
         Array.Empty<RetainerListingLineStatus>());
 
     public int TotalRequested => Lines.Sum(static line => line.Line.Quantity);
@@ -125,16 +125,20 @@ public readonly record struct RetainerSellUiSnapshot(
 
 public static class RetainerListingUiPolicy
 {
-    /// <summary>Unit price Ruri submits before DailyRoutines reprices a new listing.</summary>
+    /// <summary>The most a listing may cost in total; other plugins submit it as "no price yet".</summary>
     public const uint PlaceholderPrice = 999_999_999;
 
     /// <summary>
     /// The placeholder is submitted as a unit price but the client caps a listing's total at
     /// 999,999,999, so a stack of 3 reads back as 333,333,333 a piece: any unit price at or
-    /// above placeholder / quantity is still the placeholder, not a DailyRoutines price.
+    /// above placeholder / quantity is still the placeholder, not a real price.
     /// </summary>
     public static bool IsPlaceholderPrice(uint unitPrice, int quantity)
         => unitPrice == 0 || unitPrice >= PlaceholderPrice / (uint)System.Math.Max(1, quantity);
+
+    /// <summary>What the client keeps of a unit price for this stack.</summary>
+    public static uint CapUnitPrice(uint unitPrice, int quantity)
+        => System.Math.Min(unitPrice, PlaceholderPrice / (uint)System.Math.Max(1, quantity));
 
     public static bool IsSellInventoryReady(RetainerSellUiSnapshot snapshot)
         => snapshot.RetainerAgentActive
@@ -202,8 +206,7 @@ public static class RetainerListingPlanBuilder
 
 /// <summary>
 /// Allocates source stacks to one active retainer's actual empty market slots. The
-/// returned quantity is exact so DailyRoutines can be scoped to the same per-listing
-/// amount before its MoveToRetainerMarket hook runs.
+/// returned quantity is exact: it is what MoveToRetainerMarket is asked to move.
 /// </summary>
 public static class RetainerListingAllocationPlanner
 {

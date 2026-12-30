@@ -289,10 +289,10 @@ public sealed partial class PluginConfiguration
     // ---- World travel ----
 
     /// <summary>
-    /// Same-data-center world changes go through DailyRoutines' fast world travel when it is
+    /// Same-data-center world changes go through Omni Toolbox when it is
     /// installed; otherwise (or when it refuses) the native aetheryte menu chain is used.
     /// </summary>
-    public bool UseDailyRoutinesWorldTravel { get; set; } = true;
+    public bool UseOmniWorldTravel { get; set; } = true;
 
     /// <summary>
     /// Whether to stop when inventory is full.

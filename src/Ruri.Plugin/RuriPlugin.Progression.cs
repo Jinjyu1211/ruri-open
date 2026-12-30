@@ -513,14 +513,15 @@ public sealed partial class RuriPlugin
                     : $"event: {await hub.Game.Trade.StartCustomDeliveryAsync((int)Arg(1, 0), ct).ConfigureAwait(false)}");
                 break;
             case "drtravel":
-                // /ruri p drtravel on|off: world visits through DailyRoutines, or walk to the aetheryte and use its menu
+            case "omnitravel":
+                // /ruri p omnitravel on|off: world visits through Omni Toolbox, or walk to the aetheryte and use its menu
                 if (parts.Contains("on") || parts.Contains("off"))
                 {
-                    _configuration.UseDailyRoutinesWorldTravel = parts.Contains("on");
+                    _configuration.UseOmniWorldTravel = parts.Contains("on");
                     SaveConfiguration();
                 }
 
-                _log.Information($"[WorldTravel] 用 DailyRoutines 跨服：{(_configuration.UseDailyRoutinesWorldTravel ? "开" : "关")}");
+                _log.Information($"[WorldTravel] 用 Omni Toolbox 跨服：{(_configuration.UseOmniWorldTravel ? "开" : "关")}");
                 break;
             case "newbag":
                 // /ruri p newbag [go|on|off]: items gained by task runs (preview / clean / automatic cleaning)
