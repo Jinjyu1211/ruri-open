@@ -187,7 +187,7 @@ public sealed partial class MainWindow
             ["craft-settings"] = _configuration.LiveCraftingEnabled ? "本地制作已开启" : "本地制作已关闭",
             ["mode"] = UiText.OperationMode(_configuration.OperationMode),
             ["purchase"] = UiText.MarketPurchaseScope(_configuration.MarketPurchaseScope),
-            ["world-travel"] = _configuration.UseDailyRoutinesWorldTravel ? "DailyRoutines" : "原生",
+            ["world-travel"] = _configuration.UseOmniWorldTravel ? "Omni" : "原生",
             ["interface"] = ThemePolicy.Label(_configuration.UiTheme),
             ["plugins"] = $"{available}/{total} 可用",
             ["changelog"] = VersionLabel,

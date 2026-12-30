@@ -5,7 +5,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>Ruri</RootNamespace>
     <AssemblyName>ruri</AssemblyName>
-    <Version>0.1.9.5</Version>
+    <Version>0.1.9.6</Version>
     <Authors>kano</Authors>
     <Description>微风如歌 随雨低吟 终将抵达 光之所栖</Description>
     <OutputPath>bin\$(Configuration)\</OutputPath>

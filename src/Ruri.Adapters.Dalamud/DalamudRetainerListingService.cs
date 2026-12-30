@@ -22,20 +22,21 @@ using Ruri.Core.Timing;
 namespace Ruri.Adapters.Dalamud;
 
 /// <summary>
-/// Owns one fail-closed retainer listing run. DailyRoutines provides only the live
-/// market-price hook; all navigation, UI ownership and observed completion stay here.
+/// Owns one fail-closed retainer listing run. Omni Toolbox only answers
+/// what the market asks (<see cref="OmniMarketPriceLookup"/>); every item goes up with its final price, and
+/// all navigation, UI ownership and observed completion stay here.
 /// </summary>
 public sealed class DalamudRetainerListingService : IRetainerListingService
 {
-    private const uint SentinelPrice = RetainerListingUiPolicy.PlaceholderPrice;
     private const InventoryType RetainerMarket = (InventoryType)12002;
     private const float BellInteractionDistance = 4.8f;
     private static readonly TimeSpan UiTimeout = TimeSpan.FromSeconds(12);
-    private static readonly TimeSpan PriceTimeout = TimeSpan.FromSeconds(30);
-    /// <summary>Pause before listing an item again after DailyRoutines could not price it (market query throttling).</summary>
-    private static readonly TimeSpan RepriceRetryDelay = TimeSpan.FromSeconds(5);
-    private const int MaxPriceAttempts = 2;
-    private static readonly TimeSpan DailyRoutinesTimeout = TimeSpan.FromMinutes(6);
+    private static readonly TimeSpan ConfirmTimeout = TimeSpan.FromSeconds(12);
+    /// <summary>The item is in the slot with another price: this long for the game to catch up.</summary>
+    private static readonly TimeSpan WrongPriceGrace = TimeSpan.FromSeconds(3);
+    /// <summary>Older market answers are asked for again.</summary>
+    private static readonly TimeSpan QuoteMaxAge = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan OtherAutomationTimeout = TimeSpan.FromMinutes(6);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
     private static readonly InventoryType[] MainBags =
     [
@@ -93,7 +94,8 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
     private readonly DalamudInventoryProvider _inventoryProvider;
     private readonly LifestreamIpcNavigator _lifestream;
     private readonly VnavmeshIpcNavigator _vnavmesh;
-    private readonly DailyRoutinesRetainerBridge _dailyRoutines;
+    private readonly OmniMarketPriceLookup _prices;
+    private readonly RetainerAutomationGuard _guard;
     private readonly RetainerInventoryTracker _inventoryTracker;
     private readonly IProductionHistoryStore? _historyStore;
     private readonly SemaphoreSlim _runGate = new(1, 1);
@@ -111,10 +113,10 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
 
     private enum PriceOutcome
     {
-        /// <summary>DailyRoutines set a real price.</summary>
+        /// <summary>The item is up with the price ruri asked for.</summary>
         Priced,
-        /// <summary>The item is listed but still at the placeholder (DailyRoutines gave up or timed out).</summary>
-        Unpriced,
+        /// <summary>The item is up with another price.</summary>
+        WrongPrice,
         /// <summary>The slot never showed the item.</summary>
         Missing,
     }
@@ -131,7 +133,8 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         DalamudInventoryProvider inventoryProvider,
         LifestreamIpcNavigator lifestream,
         VnavmeshIpcNavigator vnavmesh,
-        DailyRoutinesRetainerBridge dailyRoutines,
+        OmniMarketPriceLookup prices,
+        RetainerAutomationGuard guard,
         RetainerInventoryTracker inventoryTracker,
         IProductionHistoryStore? historyStore = null)
     {
@@ -145,7 +148,8 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         _inventoryProvider = inventoryProvider ?? throw new ArgumentNullException(nameof(inventoryProvider));
         _lifestream = lifestream ?? throw new ArgumentNullException(nameof(lifestream));
         _vnavmesh = vnavmesh ?? throw new ArgumentNullException(nameof(vnavmesh));
-        _dailyRoutines = dailyRoutines ?? throw new ArgumentNullException(nameof(dailyRoutines));
+        _prices = prices ?? throw new ArgumentNullException(nameof(prices));
+        _guard = guard ?? throw new ArgumentNullException(nameof(guard));
         _inventoryTracker = inventoryTracker ?? throw new ArgumentNullException(nameof(inventoryTracker));
         _historyStore = historyStore;
     }
@@ -155,12 +159,12 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
     public RetainerListingStatusSnapshot ProbeReadiness()
     {
         ThrowIfDisposed();
-        var dependency = _dailyRoutines.Probe();
+        var dependency = _prices.ReadStatus();
         var current = GetStatus();
         var next = current with
         {
-            DailyRoutinesReady = dependency.Available && !dependency.Busy,
-            DailyRoutinesDetail = dependency.Detail,
+            MarketReady = dependency.Ready,
+            MarketDetail = dependency.Detail,
         };
         Volatile.Write(ref _status, next);
         return next;
@@ -211,54 +215,34 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
             .GroupBy(static line => line.RetainerId)
             .ToArray();
         _ownsBellSession = false;
+        var held = false;
+        _quotes.Clear();
         try
         {
-            SetStatus(RetainerListingState.Preparing, "正在校验物品、背包与 DailyRoutines…", null, statuses);
-            var readiness = await _framework.Run(
-                () =>
-                {
-                    _dailyRoutines.RestoreMarketModules();
-                    var available = _dailyRoutines.TryGetContract(out var contract, out var bridgeStatus);
-                    return (available, contract, bridgeStatus);
-                },
-                linked.Token).ConfigureAwait(false);
-            if (!readiness.available || readiness.contract is null)
-                return Fail(readiness.bridgeStatus.Detail, statuses, readiness.bridgeStatus);
-            var bridge = readiness.bridgeStatus;
-            if (bridge.Busy)
-            {
-                SetStatus(RetainerListingState.Preparing, "DailyRoutines 正在处理雇员，等它结束…", null, statuses, bridge);
-                if (!await WaitForAsync(() => !_dailyRoutines.IsDrivingRetainers, DailyRoutinesTimeout, linked.Token).ConfigureAwait(false))
-                    return Fail("DailyRoutines 自动雇员作业一直在执行其他任务。", statuses, bridge);
-            }
-
-            // AutoRetainerWork looks the price up through DailyRoutines' BetterMarketBoard module;
-            // without it every new listing keeps the placeholder price.
-            var lookup = await _framework.Run(
-                () => (Ok: _dailyRoutines.TryEnsurePriceLookup(out var detail), Detail: detail),
-                linked.Token).ConfigureAwait(false);
-            if (!lookup.Ok)
-                return Fail(lookup.Detail, statuses, bridge);
-            if (!await WaitForAsync(() => _dailyRoutines.PriceLookupReady, UiTimeout, linked.Token).ConfigureAwait(false))
-                return Fail("DailyRoutines 的“优化市场板”模块没有就绪，自动改价无法查价，未开始上架。", statuses, bridge);
+            SetStatus(RetainerListingState.Preparing, "正在校验物品、背包与 Omni Toolbox…", null, statuses);
+            await _framework.Run(_guard.Hold, linked.Token).ConfigureAwait(false);
+            held = true;
+            var market = await _prices.ProbeAsync(linked.Token).ConfigureAwait(false);
+            if (!market.Ready)
+                return Fail(market.Detail, statuses, market);
 
             var itemError = await _framework.Run(
                 () => ValidateTradableItems(lines), linked.Token).ConfigureAwait(false);
             if (itemError is not null)
-                return Fail(itemError, statuses, bridge);
+                return Fail(itemError, statuses, market);
 
             if (bagLines.Length > 0)
             {
                 var snapshot = _inventoryProvider.GetSnapshot();
                 if (!snapshot.IsAvailable)
-                    return Fail(snapshot.UnavailableReason ?? "背包数据不可用。", statuses, bridge);
+                    return Fail(snapshot.UnavailableReason ?? "背包数据不可用。", statuses, market);
                 var sources = await _framework.Run(ReadPlayerSourceStacks, linked.Token).ConfigureAwait(false);
                 var deficit = DescribeDeficit(bagLines, sources, "背包");
                 if (deficit is not null)
-                    return Fail(deficit, statuses, bridge);
+                    return Fail(deficit, statuses, market);
                 var gear = await _framework.Run(() => DescribeGearProblem(bagLines, sources), linked.Token).ConfigureAwait(false);
                 if (gear is not null)
-                    return Fail(gear, statuses, bridge);
+                    return Fail(gear, statuses, market);
             }
 
             // Retainer-held items are checked against the last capture now and against the live
@@ -269,34 +253,50 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
                 {
                     var deficit = DescribeDeficit(group.ToArray(), CachedStacks(cached), $"雇员 {cached.RetainerName}");
                     if (deficit is not null)
-                        return Fail(deficit + "（按上次打开该雇员时的记录）", statuses, bridge);
+                        return Fail(deficit + "（按上次打开该雇员时的记录）", statuses, market);
                 }
             }
 
-            if (!await EnsureHomeWorldAsync(statuses, bridge, linked.Token).ConfigureAwait(false))
-                return Fail("无法返回角色所属服务器，雇员市场上架已停止。", statuses, bridge);
+            if (!await EnsureHomeWorldAsync(statuses, market, linked.Token).ConfigureAwait(false))
+                return Fail("无法返回角色所属服务器，雇员市场上架已停止。", statuses, market);
 
-            if (!await EnsureBellOpenAsync(statuses, bridge, linked.Token).ConfigureAwait(false))
-                return Fail("无法打开传唤铃或雇员列表。", statuses, bridge);
+            // Asked before the bell where the place allows it; otherwise at a city bell.
+            market = await _prices.ProbeAsync(linked.Token).ConfigureAwait(false);
+            if (!market.Ready)
+                return Fail(market.Detail, statuses, market);
+            var cityBell = !market.CanSearchHere;
+            if (cityBell && await _framework.Run(IsRetainerListOpen, linked.Token).ConfigureAwait(false))
+                return Fail("这里不能查市场价，请关掉雇员列表，到主城再开始。", statuses, market);
+            if (!cityBell && await PrefetchQuotesAsync(lines, statuses, market, linked.Token).ConfigureAwait(false) is { } noPrices)
+                return Fail(noPrices, statuses, market);
+
+            if (!await EnsureBellOpenAsync(statuses, market, cityBell, linked.Token).ConfigureAwait(false))
+                return Fail("无法打开传唤铃或雇员列表。", statuses, market);
+            if (cityBell)
+            {
+                market = await _prices.ProbeAsync(linked.Token).ConfigureAwait(false);
+                if (!market.Ready || !market.CanSearchHere)
+                    return Fail(market.Ready ? "到了传唤铃旁还是不能查市场价，未开始上架。" : market.Detail, statuses, market);
+            }
 
             var insideRetainer = false;
             if (bagLines.Length > 0)
             {
-                var bagResult = await ListBagLinesAsync(bagLines, statuses, bridge, linked.Token).ConfigureAwait(false);
+                var bagResult = await ListBagLinesAsync(bagLines, statuses, market, linked.Token).ConfigureAwait(false);
                 if (bagResult.Error is not null)
-                    return Fail(bagResult.Error, statuses, bridge);
+                    return Fail(bagResult.Error, statuses, market);
                 insideRetainer = bagResult.InsideRetainer;
             }
 
             foreach (var group in retainerGroups)
             {
                 if (insideRetainer && !await LeaveCurrentRetainerAsync(linked.Token).ConfigureAwait(false))
-                    return Fail("无法返回雇员列表选择下一个雇员。", statuses, bridge);
+                    return Fail("无法返回雇员列表选择下一个雇员。", statuses, market);
                 insideRetainer = false;
 
-                var error = await ListRetainerHeldLinesAsync(group.Key, group.ToArray(), statuses, bridge, linked.Token).ConfigureAwait(false);
+                var error = await ListRetainerHeldLinesAsync(group.Key, group.ToArray(), statuses, market, linked.Token).ConfigureAwait(false);
                 if (error is not null)
-                    return Fail(error, statuses, bridge);
+                    return Fail(error, statuses, market);
                 insideRetainer = true;
             }
 
@@ -306,7 +306,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
                 $"上架完成，共 {statuses.Sum(static line => line.Listed)} 个物品。" + (left.Length == 0 ? string.Empty : $"没上架：{string.Join("、", left)}。"),
                 null,
                 statuses,
-                bridge);
+                market);
             return new RetainerListingResult(true, RetainerListingState.Completed, GetStatus().Message, statuses.ToArray());
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
@@ -322,13 +322,16 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         finally
         {
             await CleanupOwnedUiAsync().ConfigureAwait(false);
-            try
+            if (held)
             {
-                await _framework.Run(_dailyRoutines.ReleasePriceLookup).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _log.Warning(ex, "[RetainerListing] Releasing the price lookup module failed.");
+                try
+                {
+                    await _framework.Run(_guard.Release).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _log.Warning(ex, "[RetainerListing] Letting the other retainer plugins go on failed.");
+                }
             }
 
             lock (_sync)
@@ -340,11 +343,61 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         }
     }
 
+    /// <summary>Answers of this run by item; a null quote is an item without an answer (not asked again).</summary>
+    private readonly Dictionary<uint, (OmniMarketQuote? Quote, string? Problem)> _quotes = [];
+
+    /// <summary>Looks every item up once; a reason to stop when none has an answer.</summary>
+    private async Task<string?> PrefetchQuotesAsync(
+        RetainerListingLine[] lines, RetainerListingLineStatus[] statuses, MarketLookupStatus market, CancellationToken token)
+    {
+        string? problem = null;
+        foreach (var line in lines.DistinctBy(static line => line.ItemId))
+        {
+            SetStatus(RetainerListingState.Preparing, $"正在查 {line.Name} 的市场价…", null, statuses, market);
+            problem = (await GetQuoteAsync(line.ItemId, token).ConfigureAwait(false)).Problem ?? problem;
+        }
+
+        return _quotes.Values.Any(static q => q.Quote is not null) ? null : $"没查到市场价，未开始上架：{problem}";
+    }
+
+    private async Task<(OmniMarketQuote? Quote, string? Problem)> GetQuoteAsync(uint itemId, CancellationToken token)
+    {
+        if (_quotes.TryGetValue(itemId, out var known) && (known.Quote is null || DateTimeOffset.UtcNow - known.Quote.ReadAt <= QuoteMaxAge))
+            return known;
+        return _quotes[itemId] = await _prices.QueryAsync(itemId, token).ConfigureAwait(false);
+    }
+
+    private async Task<NewListingPrice> DecidePriceAsync(RetainerListingMove move, CancellationToken token)
+    {
+        var (quote, problem) = await GetQuoteAsync(move.ItemId, token).ConfigureAwait(false);
+        if (quote is null)
+            return new NewListingPrice(0, $"没查到市场价：{problem}");
+        var (own, vendorPrice) = await _framework.Run(() => (ReadOwnRetainers(), VendorPrice(move.ItemId)), token).ConfigureAwait(false);
+        var decided = NewListingPricePolicy.Decide(quote.ToSnapshot(own), move.Hq, vendorPrice, own.Values.ToHashSet());
+        return decided with { Price = RetainerListingUiPolicy.CapUnitPrice(decided.Price, move.Quantity) };
+    }
+
+    private static unsafe Dictionary<string, ulong> ReadOwnRetainers()
+    {
+        var result = new Dictionary<string, ulong>(StringComparer.Ordinal);
+        var manager = RetainerManager.Instance();
+        if (manager == null || !manager->IsReady)
+            return result;
+        for (uint i = 0; i < manager->GetRetainerCount(); i++)
+        {
+            var retainer = manager->GetRetainerBySortedIndex(i);
+            if (retainer != null && retainer->RetainerId != 0)
+                result[retainer->NameString] = retainer->RetainerId;
+        }
+
+        return result;
+    }
+
     /// <summary>Player-bag items go to any retainer with free market slots, retainer by retainer.</summary>
     private async Task<(string? Error, bool InsideRetainer)> ListBagLinesAsync(
         RetainerListingLine[] lines,
         RetainerListingLineStatus[] statuses,
-        DailyRoutinesRetainerBridgeStatus bridge,
+        MarketLookupStatus market,
         CancellationToken token)
     {
         var remaining = lines.ToDictionary(
@@ -364,7 +417,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
             if (retainer is null)
                 return ("所有可用雇员的市场栏位都已满，剩余物品未上架。", false);
 
-            SetStatus(RetainerListingState.SelectingRetainer, $"正在选择雇员 {retainer.Value.Name}…", retainer.Value.Name, statuses, bridge);
+            SetStatus(RetainerListingState.SelectingRetainer, $"正在选择雇员 {retainer.Value.Name}…", retainer.Value.Name, statuses, market);
             if (!await EnterRetainerAsync(retainer.Value, token).ConfigureAwait(false))
                 return ($"无法进入雇员 {retainer.Value.Name}。", false);
             inside = true;
@@ -374,7 +427,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
                 return ($"无法打开 {retainer.Value.Name} 的“玩家所持物品”页面。", true);
 
             var error = await ListIntoOpenRetainerAsync(
-                lines, remaining, ReadPlayerSourceStacks, RetainerListingSource.PlayerBags, retainer.Value.Name, statuses, bridge, token).ConfigureAwait(false);
+                lines, remaining, ReadPlayerSourceStacks, RetainerListingSource.PlayerBags, retainer.Value.Name, statuses, market, token).ConfigureAwait(false);
             if (error is not null)
                 return (error, true);
         }
@@ -387,7 +440,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         ulong retainerId,
         RetainerListingLine[] lines,
         RetainerListingLineStatus[] statuses,
-        DailyRoutinesRetainerBridgeStatus bridge,
+        MarketLookupStatus market,
         CancellationToken token)
     {
         var retainer = await _framework.Run(() => FindRetainerById(retainerId), token).ConfigureAwait(false);
@@ -396,7 +449,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         if (retainer.Value.MarketItemCount >= RetainerListingAllocationPlanner.MaximumMarketSlots)
             return $"雇员 {retainer.Value.Name} 的出售栏位已满，他持有的物品不能上架。";
 
-        SetStatus(RetainerListingState.SelectingRetainer, $"正在选择雇员 {retainer.Value.Name}…", retainer.Value.Name, statuses, bridge);
+        SetStatus(RetainerListingState.SelectingRetainer, $"正在选择雇员 {retainer.Value.Name}…", retainer.Value.Name, statuses, market);
         if (!await EnterRetainerAsync(retainer.Value, token).ConfigureAwait(false))
             return $"无法进入雇员 {retainer.Value.Name}。";
         if (await _framework.Run(ReadActiveRetainerId, token).ConfigureAwait(false) != retainerId)
@@ -412,7 +465,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
             static line => (line.ItemId, line.Hq),
             static line => line.Quantity);
         var error = await ListIntoOpenRetainerAsync(
-            lines, remaining, ReadRetainerSourceStacks, retainerId, retainer.Value.Name, statuses, bridge, token).ConfigureAwait(false);
+            lines, remaining, ReadRetainerSourceStacks, retainerId, retainer.Value.Name, statuses, market, token).ConfigureAwait(false);
         if (error is not null)
             return error;
         return remaining.Values.Any(static quantity => quantity > 0)
@@ -428,10 +481,9 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         ulong sourceRetainerId,
         string retainerName,
         RetainerListingLineStatus[] statuses,
-        DailyRoutinesRetainerBridgeStatus bridge,
+        MarketLookupStatus market,
         CancellationToken token)
     {
-        var attempts = new Dictionary<(uint ItemId, bool Hq), int>();
         while (remaining.Values.Any(static quantity => quantity > 0))
         {
             token.ThrowIfCancellationRequested();
@@ -449,10 +501,21 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
             foreach (var move in batch)
             {
                 token.ThrowIfCancellationRequested();
-                SetLineState(statuses, move.ItemId, move.Hq, sourceRetainerId, "正在提交最低价上架…");
-                SetStatus(RetainerListingState.Listing, $"正在上架 {move.Name} ×{move.Quantity}…", retainerName, statuses, bridge);
+                SetLineState(statuses, move.ItemId, move.Hq, sourceRetainerId, "正在定价上架…");
+                SetStatus(RetainerListingState.Listing, $"正在上架 {move.Name} ×{move.Quantity}…", retainerName, statuses, market);
 
-                var moved = await _framework.Run(() => MoveOne(move), token).ConfigureAwait(false);
+                var price = await DecidePriceAsync(move, token).ConfigureAwait(false);
+                if (price.Price == 0)
+                {
+                    // One item without a price must not keep the others off the board.
+                    _log.Warning($"[RetainerListing] {move.Name}：{price.Reason}，没有上架。");
+                    remaining[(move.ItemId, move.Hq)] = 0;
+                    SetLineState(statuses, move.ItemId, move.Hq, sourceRetainerId, price.Reason);
+                    rebuild = true;
+                    break;
+                }
+
+                var moved = await _framework.Run(() => MoveOne(move, price.Price), token).ConfigureAwait(false);
                 if (!moved.Success)
                     return moved.Error!;
 
@@ -460,58 +523,26 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
                 ListedSlot observed;
                 try
                 {
-                    (outcome, observed) = await WaitForListedSlotAsync(move, token).ConfigureAwait(false);
+                    (outcome, observed) = await WaitForListedSlotAsync(move, price.Price, token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
-                    await SettleCancelledAsync(move).ConfigureAwait(false);
+                    await SettleCancelledAsync(move, price.Price).ConfigureAwait(false);
                     throw;
                 }
 
                 if (outcome == PriceOutcome.Missing)
                     return $"{move.Name} 的雇员市场栏位未在超时前确认，已停止避免重复上架。";
 
-                if (outcome == PriceOutcome.Unpriced)
+                if (outcome == PriceOutcome.WrongPrice)
                 {
-                    // DailyRoutines could not get a market price (its price query timed out), so
-                    // the listing still carries the placeholder. Never leave that up: take the
-                    // item back, and list it once more after a pause; a second failure stops.
-                    var key = (move.ItemId, move.Hq);
-                    attempts[key] = attempts.GetValueOrDefault(key) + 1;
+                    // Another plugin or the game changed it: never leave an unknown price up.
                     var withdrawn = await WithdrawAsync(move, CancellationToken.None).ConfigureAwait(false);
-                    _log.Warning($"[RetainerListing] {move.Name}: DailyRoutines did not price the listing (attempt {attempts[key]}); withdrawn={withdrawn}.");
+                    _log.Warning($"[RetainerListing] {move.Name}: listed at {observed.Price:N0} instead of {price.Price:N0}; withdrawn={withdrawn}.");
                     if (!withdrawn)
-                        return $"{move.Name} 没拿到市场价，撤回出售列表也失败了，请手动检查这个栏位的价格。";
-                    rebuild = true;
-                    if (attempts[key] >= MaxPriceAttempts)
-                    {
-                        // One item without a price must not keep the others off the board.
-                        remaining[key] = 0;
-                        SetLineState(statuses, move.ItemId, move.Hq, sourceRetainerId, "没拿到市场价，已撤回");
-                        SetStatus(RetainerListingState.Listing, $"{move.Name} 两次都没拿到市场价（没人卖过，或查价被限流），已撤回，接着上架别的。", retainerName, statuses, bridge);
-                        break;
-                    }
-
-                    SetLineState(statuses, move.ItemId, move.Hq, sourceRetainerId, "查价超时，稍后重试…");
-                    SetStatus(RetainerListingState.Listing, $"{move.Name} 查价超时，已撤回，{RepriceRetryDelay.TotalSeconds:0} 秒后重试…", retainerName, statuses, bridge);
-                    await Task.Delay(RepriceRetryDelay, token).ConfigureAwait(false);
-                    // DailyRoutines asks nothing when the board already shows the item, even if its own price
-                    // is gone: ask for it, so the next try finds one.
-                    await _framework.Run(() => _dailyRoutines.TrySearchItem(move.ItemId), token).ConfigureAwait(false);
-                    await Task.Delay(TimeSpan.FromSeconds(2), token).ConfigureAwait(false);
-                    break;
-                }
-
-                // DailyRoutines has no floor unless one is set up there: never sell below what a vendor pays.
-                var vendorPrice = await _framework.Run(() => VendorPrice(move.ItemId), token).ConfigureAwait(false);
-                if (NewListingPriceGuard.Refuse(observed.Price, vendorPrice, move.Hq) is { } refused)
-                {
-                    var back = await WithdrawAsync(move, CancellationToken.None).ConfigureAwait(false);
-                    _log.Warning($"[RetainerListing] {move.Name}: {refused}; withdrawn={back}.");
-                    if (!back)
-                        return $"{move.Name} {refused}，撤回出售列表也失败了，请手动检查这个栏位的价格。";
+                        return $"{move.Name} 的价格不对（{observed.Price:N0}），撤回出售列表也失败了，请手动检查这个栏位的价格。";
                     remaining[(move.ItemId, move.Hq)] = 0;
-                    SetLineState(statuses, move.ItemId, move.Hq, sourceRetainerId, refused);
+                    SetLineState(statuses, move.ItemId, move.Hq, sourceRetainerId, "价格不对，已撤回");
                     rebuild = true;
                     break;
                 }
@@ -519,8 +550,8 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
                 remaining[(move.ItemId, move.Hq)] -= move.Quantity;
                 RecordListed(move, retainerName, observed.Price);
                 UpdateLineProgress(statuses, move, sourceRetainerId, observed.Price, remaining[(move.ItemId, move.Hq)]);
-                _log.Information($"[RetainerListing] {retainerName} {move.MarketSlot + 1}号 {move.Name}{(move.Hq ? "HQ" : string.Empty)}×{move.Quantity} 单价 {observed.Price:N0}。");
-                SetStatus(RetainerListingState.Listing, $"{move.Name} 已按 {observed.Price:N0} 金币/个上架。", retainerName, statuses, bridge);
+                _log.Information($"[RetainerListing] {retainerName} {move.MarketSlot + 1}号 {move.Name}{(move.Hq ? "HQ" : string.Empty)}×{move.Quantity} 单价 {observed.Price:N0}（{price.Reason}）。");
+                SetStatus(RetainerListingState.Listing, $"{move.Name} 已按 {observed.Price:N0} 金币/个上架。", retainerName, statuses, market);
             }
 
             // A withdrawn item went back to some bag slot: the next batch is planned from scratch.
@@ -531,18 +562,15 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         return null;
     }
 
-    /// <summary>
-    /// Stopped while DailyRoutines was still pricing a listing: gives it a moment, and takes the listing
-    /// back when the placeholder stays, so a stop never leaves 999,999,999 on the board.
-    /// </summary>
-    private async Task SettleCancelledAsync(RetainerListingMove move)
+    /// <summary>Stopped before a listing was confirmed: it stays only with the price ruri asked for.</summary>
+    private async Task SettleCancelledAsync(RetainerListingMove move, uint unitPrice)
     {
         try
         {
             var priced = await WaitForAsync(() =>
             {
                 var slot = ReadListedSlot(move);
-                return slot.Matches && !RetainerListingUiPolicy.IsPlaceholderPrice(slot.Price, move.Quantity);
+                return slot.Matches && slot.Price == unitPrice;
             }, TimeSpan.FromSeconds(8), CancellationToken.None).ConfigureAwait(false);
             if (!priced)
                 _log.Warning($"[RetainerListing] {move.Name}: stopped before it had a price; withdrawn={await WithdrawAsync(move, CancellationToken.None).ConfigureAwait(false)}.");
@@ -597,7 +625,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
 
     private async Task<bool> EnsureHomeWorldAsync(
         RetainerListingLineStatus[] statuses,
-        DailyRoutinesRetainerBridgeStatus bridgeStatus,
+        MarketLookupStatus market,
         CancellationToken cancellationToken)
     {
         var worlds = await _framework.Run(
@@ -618,22 +646,24 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
             $"正在返回角色所属服务器 {worlds.Home}…",
             null,
             statuses,
-            bridgeStatus);
+            market);
         var result = await _lifestream.ChangeWorldAsync(worlds.Home, cancellationToken).ConfigureAwait(false);
         return result.Success;
     }
 
     private async Task<bool> EnsureBellOpenAsync(
         RetainerListingLineStatus[] statuses,
-        DailyRoutinesRetainerBridgeStatus bridgeStatus,
+        MarketLookupStatus market,
+        bool cityBell,
         CancellationToken cancellationToken)
     {
         var alreadyOpen = await _framework.Run(IsRetainerListOpen, cancellationToken).ConfigureAwait(false);
         if (alreadyOpen)
             return await WaitListFreeAsync(cancellationToken).ConfigureAwait(false);
 
-        SetStatus(RetainerListingState.Navigating, "正在寻找最近的传唤铃…", null, statuses, bridgeStatus);
-        var bell = await _framework.Run(FindNearestBell, cancellationToken).ConfigureAwait(false);
+        SetStatus(RetainerListingState.Navigating, "正在寻找最近的传唤铃…", null, statuses, market);
+        // A bell in a place without market access (a house, an inn) is no use: prices are asked for beside it.
+        var bell = cityBell ? null : await _framework.Run(FindNearestBell, cancellationToken).ConfigureAwait(false);
         if (bell is not null)
         {
             var distance = await _framework.Run(
@@ -657,7 +687,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
                 return false;
         }
 
-        SetStatus(RetainerListingState.OpeningBell, "正在与传唤铃交互…", null, statuses, bridgeStatus);
+        SetStatus(RetainerListingState.OpeningBell, "正在与传唤铃交互…", null, statuses, market);
         if (!await MountGuard.EnsureDismountedAsync(_framework, _condition, _log, "Summoning bell", cancellationToken).ConfigureAwait(false))
             return false;
         var interacted = await _framework.Run(
@@ -680,26 +710,26 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         if (!interacted)
             return false;
 
-        // DailyRoutines takes the list over the moment it opens when a venture is finished.
+        // Another plugin may take the list over the moment it opens when a venture is finished.
         return await WaitForAsync(
                 () =>
                 {
                     DismissTalkIfOpen();
-                    return _condition[ConditionFlag.OccupiedSummoningBell] && (IsRetainerListOpen() || _dailyRoutines.IsDrivingRetainers);
+                    return _condition[ConditionFlag.OccupiedSummoningBell] && (IsRetainerListOpen() || _guard.IsBusy);
                 },
                 UiTimeout,
                 cancellationToken).ConfigureAwait(false)
             && await WaitListFreeAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The list has stayed open for 2 s with DailyRoutines idle (it collects ventures and reprices on its own).</summary>
+    /// <summary>The list has stayed open for 2 s with no other retainer plugin at work.</summary>
     private async Task<bool> WaitListFreeAsync(CancellationToken cancellationToken)
     {
         var since = DateTime.MinValue;
         return await WaitForAsync(
             () =>
             {
-                if (!IsRetainerListOpen() || _dailyRoutines.IsDrivingRetainers)
+                if (!IsRetainerListOpen() || _guard.IsBusy)
                 {
                     since = DateTime.MinValue;
                     return false;
@@ -709,7 +739,7 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
                     since = MonotonicClock.UtcNow;
                 return MonotonicClock.UtcNow - since >= TimeSpan.FromSeconds(2);
             },
-            DailyRoutinesTimeout,
+            OtherAutomationTimeout,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -777,12 +807,10 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
             cancellationToken).ConfigureAwait(false);
     }
 
-    private (bool Success, string? Error) MoveOne(RetainerListingMove move)
+    private (bool Success, string? Error) MoveOne(RetainerListingMove move, uint unitPrice)
     {
-        if (!_dailyRoutines.TryGetContract(out var contract, out var status))
-            return (false, status.Detail);
-        if (contract!.IsBusy)
-            return (false, "DailyRoutines 正在执行其他雇员任务，未提交上架。请稍后重试。");
+        if (_guard.IsBusy)
+            return (false, "其他插件正在处理雇员，未提交上架。请稍后重试。");
 
         unsafe
         {
@@ -804,61 +832,42 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
             if (market == null || !market->IsLoaded || destination == null || destination->ItemId != 0)
                 return (false, $"雇员市场栏位 {move.MarketSlot + 1} 已不再为空。");
 
-            using (contract.BeginQuantityOverride(move.ItemId, move.Hq, move.Quantity))
-            {
-                manager->MoveToRetainerMarket(
-                    sourceType,
-                    move.SourceSlot,
-                    RetainerMarket,
-                    move.MarketSlot,
-                    checked((uint)move.Quantity),
-                    SentinelPrice);
-            }
+            manager->MoveToRetainerMarket(
+                sourceType,
+                move.SourceSlot,
+                RetainerMarket,
+                move.MarketSlot,
+                checked((uint)move.Quantity),
+                unitPrice);
         }
         return (true, null);
     }
 
-    /// <summary>
-    /// Waits until DailyRoutines has priced the new listing. DailyRoutines becomes busy while it
-    /// queries the market; once it is idle again with the placeholder still in place it has given
-    /// up (its own query timeout), so there is no point waiting out the full timeout.
-    /// </summary>
+    /// <summary>Waits until the slot shows the item with the price it was listed for.</summary>
     private async Task<(PriceOutcome Outcome, ListedSlot Slot)> WaitForListedSlotAsync(
         RetainerListingMove move,
+        uint unitPrice,
         CancellationToken cancellationToken)
     {
-        var deadline = MonotonicClock.UtcNow + PriceTimeout;
-        var sawBusy = false;
-        var idleSince = DateTime.MinValue;
+        var deadline = MonotonicClock.UtcNow + ConfirmTimeout;
+        var wrongSince = DateTime.MinValue;
         ListedSlot last = default;
         while (MonotonicClock.UtcNow < deadline)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (observed, busy) = await _framework.Run(
-                () => (ReadListedSlot(move), !_dailyRoutines.TryGetContract(out var contract, out _) || contract!.IsBusy),
-                cancellationToken).ConfigureAwait(false);
-            last = observed;
-            sawBusy |= busy;
-            if (observed.Matches && !busy)
-            {
-                if (!RetainerListingUiPolicy.IsPlaceholderPrice(observed.Price, move.Quantity))
-                    return (PriceOutcome.Priced, observed);
-
-                // Idle with the placeholder: given up once it had started, or never started.
-                if (idleSince == DateTime.MinValue)
-                    idleSince = MonotonicClock.UtcNow;
-                if (sawBusy && MonotonicClock.UtcNow - idleSince > TimeSpan.FromSeconds(1.5))
-                    return (PriceOutcome.Unpriced, observed);
-            }
-            else
-            {
-                idleSince = DateTime.MinValue;
-            }
-
+            last = await _framework.Run(() => ReadListedSlot(move), cancellationToken).ConfigureAwait(false);
+            if (last.Matches && last.Price == unitPrice)
+                return (PriceOutcome.Priced, last);
+            if (!last.Matches)
+                wrongSince = DateTime.MinValue;
+            else if (wrongSince == DateTime.MinValue)
+                wrongSince = MonotonicClock.UtcNow;
+            else if (MonotonicClock.UtcNow - wrongSince > WrongPriceGrace)
+                break;
             await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(false);
         }
 
-        return (last.Matches ? PriceOutcome.Unpriced : PriceOutcome.Missing, last);
+        return (last.Matches ? PriceOutcome.WrongPrice : PriceOutcome.Missing, last);
     }
 
     /// <summary>Takes a listing back from the retainer market to where it came from and confirms the slot is empty.</summary>
@@ -1393,21 +1402,20 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
         string message,
         string? retainerName,
         IReadOnlyList<RetainerListingLineStatus> lines,
-        DailyRoutinesRetainerBridgeStatus? bridge = null)
+        MarketLookupStatus? market = null)
     {
         // Status changes are made only at real listing transitions, never per poll.
         Ruri.Core.Execution.OperationProgress.Report($"雇员上架：{message}");
         var current = GetStatus();
-        var dependency = bridge ?? new DailyRoutinesRetainerBridgeStatus(
-            current.DailyRoutinesReady,
+        var dependency = market ?? new MarketLookupStatus(
+            current.MarketReady,
             false,
-            null,
-            current.DailyRoutinesDetail);
+            current.MarketDetail);
         Volatile.Write(ref _status, new RetainerListingStatusSnapshot(
             state,
             message,
             retainerName,
-            dependency.Available && !dependency.Busy,
+            dependency.Ready,
             dependency.Detail,
             lines.ToArray()));
     }
@@ -1415,9 +1423,9 @@ public sealed class DalamudRetainerListingService : IRetainerListingService
     private RetainerListingResult Fail(
         string message,
         IReadOnlyList<RetainerListingLineStatus> lines,
-        DailyRoutinesRetainerBridgeStatus? bridge = null)
+        MarketLookupStatus? market = null)
     {
-        SetStatus(RetainerListingState.Failed, message, null, lines, bridge);
+        SetStatus(RetainerListingState.Failed, message, null, lines, market);
         return new RetainerListingResult(false, RetainerListingState.Failed, message, lines.ToArray());
     }
 

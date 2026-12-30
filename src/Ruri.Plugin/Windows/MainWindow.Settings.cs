@@ -247,13 +247,13 @@ public sealed partial class MainWindow
             LuminLayout.Gap(LuminTheme.SpaceXs);
             using (LuminScope.Disabled(running))
             {
-                var useDr = _configuration.UseDailyRoutinesWorldTravel;
+                var useOmni = _configuration.UseOmniWorldTravel;
                 if (LuminWidgets.Switch(
-                        "用 DailyRoutines 快速跨服",
-                        "装了 DailyRoutines 时用它的快速跨服（不用走到以太之光）；没装或它拒绝时自动改用游戏原生跨服。",
-                        ref useDr))
+                        "用 Omni Toolbox 快速跨服（测试）",
+                        "装了 Omni Toolbox 时用它的快速跨服（不用走到以太之光）；没装或它拒绝时自动改用游戏原生跨服。",
+                        ref useOmni))
                 {
-                    _configuration.UseDailyRoutinesWorldTravel = useDr;
+                    _configuration.UseOmniWorldTravel = useOmni;
                     _host.SaveConfiguration();
                 }
             }

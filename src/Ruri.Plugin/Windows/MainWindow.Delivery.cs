@@ -22,7 +22,7 @@ public sealed partial class MainWindow
 
     private static readonly string[] DeliveryModeLabels = ["玩家交易", "雇员上架"];
 
-    // ProbeReadiness reflects over DailyRoutines and enumerates loaded assemblies; poll it
+    // ProbeReadiness asks Omni Toolbox in the background; poll it
     // sparingly, and only while this page is drawn ("重新检查" still probes immediately).
     private static readonly TimeSpan RetainerReadinessInterval = TimeSpan.FromSeconds(5);
 
@@ -45,7 +45,7 @@ public sealed partial class MainWindow
             "##delivery-mode",
             DeliveryModeLabels,
             (int)_deliveryMode,
-            tooltips: ["选择方案和附近玩家，按清单发起交易。", "把方案物品上架到有空位的雇员，由 DailyRoutines 改价。"],
+            tooltips: ["选择方案和附近玩家，按清单发起交易。", "用 Omni Toolbox 查市场价，把物品上架到有空位的雇员。"],
             width: MathF.Min(ImGui.GetContentRegionAvail().X, LuminTheme.S(300)));
         if (changedMode is { } mode)
         {
@@ -55,7 +55,7 @@ public sealed partial class MainWindow
 
         LuminWidgets.Caption(_deliveryMode == DeliveryMode.PlayerTrade
             ? "发货前会重新校验目标、品质和背包数量。"
-            : "插件会回到所属服务器并寻找传唤铃，DailyRoutines 负责实时最低价改价。");
+            : "插件会回到所属服务器并寻找传唤铃，按 Omni Toolbox 查到的最低价减 1 上架。");
 
         if (_deliveryMode == DeliveryMode.RetainerListing)
             RefreshRetainerReadiness();
@@ -183,7 +183,7 @@ public sealed partial class MainWindow
     {
         var retainerMode = _deliveryMode == DeliveryMode.RetainerListing;
         var hasPreset = retainerMode && ListingFromPickerMode ? HasListingSelection : HasDeliveryPreset;
-        var hasTarget = retainerMode ? _retainerListingStatus.DailyRoutinesReady : _deliveryTarget is not null;
+        var hasTarget = retainerMode ? _retainerListingStatus.MarketReady : _deliveryTarget is not null;
         var isRunning = string.Equals(
             _host.ActiveOperationName,
             retainerMode ? "retainer listing" : "player delivery",
@@ -404,14 +404,14 @@ public sealed partial class MainWindow
     private void DrawRetainerReadiness()
     {
         RefreshRetainerReadiness();
-        if (_retainerListingStatus.DailyRoutinesReady)
-            LuminFeedback.Chip("DailyRoutines 已就绪", LuminTone.Good, FontAwesomeIcon.CheckCircle);
+        if (_retainerListingStatus.MarketReady)
+            LuminFeedback.Chip("Omni Toolbox 已就绪", LuminTone.Good, FontAwesomeIcon.CheckCircle);
         else
-            LuminFeedback.Chip("DailyRoutines 不可用", LuminTone.Bad, FontAwesomeIcon.TimesCircle);
+            LuminFeedback.Chip("Omni Toolbox 不可用", LuminTone.Bad, FontAwesomeIcon.TimesCircle);
         ImGui.SameLine(0, LuminTheme.S(8));
-        ImGui.TextColored(LuminTheme.TextSecondary, _retainerListingStatus.DailyRoutinesDetail);
+        ImGui.TextColored(LuminTheme.TextSecondary, _retainerListingStatus.MarketDetail);
         LuminWidgets.Caption("执行时会先返回角色所属服务器，再优先使用附近传唤铃；找不到时自动前往主城传唤铃。");
-        LuminWidgets.Caption("需要在 DailyRoutines 中启用“自动雇员作业”和“上架时自动修改价格”。");
+        LuminWidgets.Caption("需要在 Omni Toolbox 中启用“虚空市场板”。没人在卖时按最近成交价；低于商店收购价不上架。");
         if (LuminButtons.Button("retainer-recheck", "重新检查", FontAwesomeIcon.Sync, LuminButtonKind.Secondary, height: LuminTheme.SmallButtonHeight))
         {
             _nextRetainerReadinessRefreshUtc = DateTime.MinValue;
@@ -497,12 +497,12 @@ public sealed partial class MainWindow
 
         var canStart = !_host.IsOperationRunning
             && !_emergencyStop.IsTriggered
-            && status.DailyRoutinesReady
+            && status.MarketReady
             && lines.Count > 0;
         var reason = lines.Count == 0
             ? "还没有选择要上架的物品。"
-            : !status.DailyRoutinesReady
-                ? status.DailyRoutinesDetail
+            : !status.MarketReady
+                ? status.MarketDetail
                 : _emergencyStop.IsTriggered
                     ? "紧急停止已触发，请先在顶部确认并复位。"
                     : _host.IsOperationRunning

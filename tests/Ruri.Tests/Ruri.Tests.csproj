@@ -146,12 +146,14 @@
              Link="Adapters\DailyRoutinesMarketBoardSilencer.cs" />
     <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniToolboxIpc.cs"
              Link="Adapters\OmniToolboxIpc.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniMarketPriceLookup.cs"
+             Link="Adapters\OmniMarketPriceLookup.cs" />
     <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniVendorRouteCatalog.cs"
              Link="Adapters\OmniVendorRouteCatalog.cs" />
-    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\DailyRoutinesRetainerContract.cs"
-             Link="Adapters\DailyRoutinesRetainerContract.cs" />
-    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\DailyRoutinesWorldTravel.cs"
-             Link="Adapters\DailyRoutinesWorldTravel.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\RetainerAutomationGuard.cs"
+             Link="Adapters\RetainerAutomationGuard.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\OmniToolboxWorldTravel.cs"
+             Link="Adapters\OmniToolboxWorldTravel.cs" />
   </ItemGroup>
   <!-- Freeze/hang audit (2026-10-13): framework read gate and consumable restock fakes. -->
   <ItemGroup>

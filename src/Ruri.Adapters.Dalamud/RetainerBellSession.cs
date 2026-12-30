@@ -60,14 +60,14 @@ public sealed class RetainerBellSession
     private readonly IPluginLog _log;
     private readonly LifestreamIpcNavigator _lifestream;
     private readonly VnavmeshIpcNavigator _vnavmesh;
-    private readonly Func<bool> _otherAutomationBusy;
+    private readonly RetainerAutomationGuard _guard;
+    private bool _held;
     private bool _ownsBell;
     private bool _inside;
 
-    /// <param name="otherAutomationBusy">Another plugin is driving the retainer windows right now (framework thread).</param>
     public RetainerBellSession(
         IClientState clientState, IObjectTable objectTable, ICondition condition, IDataManager data, IFramework framework,
-        IGameGui gameGui, IPluginLog log, LifestreamIpcNavigator lifestream, VnavmeshIpcNavigator vnavmesh, Func<bool>? otherAutomationBusy = null)
+        IGameGui gameGui, IPluginLog log, LifestreamIpcNavigator lifestream, VnavmeshIpcNavigator vnavmesh, RetainerAutomationGuard guard)
     {
         _clientState = clientState ?? throw new ArgumentNullException(nameof(clientState));
         _objectTable = objectTable ?? throw new ArgumentNullException(nameof(objectTable));
@@ -78,7 +78,7 @@ public sealed class RetainerBellSession
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _lifestream = lifestream ?? throw new ArgumentNullException(nameof(lifestream));
         _vnavmesh = vnavmesh ?? throw new ArgumentNullException(nameof(vnavmesh));
-        _otherAutomationBusy = otherAutomationBusy ?? (static () => false);
+        _guard = guard ?? throw new ArgumentNullException(nameof(guard));
     }
 
     public IFramework Framework => _framework;
@@ -118,9 +118,17 @@ public sealed class RetainerBellSession
     }
 
     /// <summary>Walks to the nearest bell (or the known bell route), opens the retainer list and waits until nobody else drives it.</summary>
-    public async Task<bool> EnsureBellOpenAsync(CancellationToken cancellationToken)
+    /// <param name="cityBell">Goes to a city bell even when another one is near (market access is needed there).</param>
+    public async Task<bool> EnsureBellOpenAsync(CancellationToken cancellationToken, bool cityBell = false)
     {
         LastFailure = string.Empty;
+        if (!_held)
+        {
+            // Let go in CleanupAsync, which every run ends with.
+            await _framework.Run(_guard.Hold, cancellationToken).ConfigureAwait(false);
+            _held = true;
+        }
+
         if (await _framework.Run(IsRetainerListOpen, cancellationToken).ConfigureAwait(false))
             return await WaitListFreeAsync(cancellationToken).ConfigureAwait(false);
         // Anything still open (a shop, a talk, a retainer) makes the bell refuse, often without a word.
@@ -130,7 +138,7 @@ public sealed class RetainerBellSession
             return Fail($"角色正忙（{reason}），先关掉打开的窗口再试。窗口：{await DescribeWindowsAsync(cancellationToken).ConfigureAwait(false)}");
         }
 
-        var bell = await _framework.Run(FindNearestBell, cancellationToken).ConfigureAwait(false);
+        var bell = cityBell ? null : await _framework.Run(FindNearestBell, cancellationToken).ConfigureAwait(false);
         if (bell is { } found)
         {
             var distance = await _framework.Run(
@@ -173,11 +181,11 @@ public sealed class RetainerBellSession
             }, cancellationToken).ConfigureAwait(false);
             if (!interacted)
                 return Fail("够不到传唤铃。");
-            // Another plugin may take the list over the moment it opens (DailyRoutines collects finished ventures).
+            // Another plugin may take the list over the moment it opens (to collect finished ventures).
             if (await WaitForAsync(() =>
                 {
                     DismissTalkIfOpen();
-                    return _condition[ConditionFlag.OccupiedSummoningBell] && (IsRetainerListOpen() || _otherAutomationBusy());
+                    return _condition[ConditionFlag.OccupiedSummoningBell] && (IsRetainerListOpen() || _guard.IsBusy);
                 }, UiTimeout, cancellationToken).ConfigureAwait(false))
                 return await WaitListFreeAsync(cancellationToken).ConfigureAwait(false);
             // Only pressed again when the bell did not react at all.
@@ -192,7 +200,7 @@ public sealed class RetainerBellSession
 
     /// <summary>
     /// Waits until the retainer list has stayed open for 2 s with no other automation running.
-    /// DailyRoutines' venture collection (and its price pass after it) starts on its own as soon as
+    /// Another plugin's venture collection (and its price pass after it) may start on its own as soon as
     /// the list opens and can take minutes.
     /// </summary>
     private async Task<bool> WaitListFreeAsync(CancellationToken cancellationToken)
@@ -204,7 +212,7 @@ public sealed class RetainerBellSession
         while (MonotonicClock.UtcNow < deadline)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (open, busy) = await _framework.Run(() => (IsRetainerListOpen(), _otherAutomationBusy()), cancellationToken).ConfigureAwait(false);
+            var (open, busy) = await _framework.Run(() => (IsRetainerListOpen(), _guard.IsBusy), cancellationToken).ConfigureAwait(false);
             if (busy)
             {
                 quietUntil = MonotonicClock.UtcNow + TimeSpan.FromSeconds(20);
@@ -410,8 +418,23 @@ public sealed class RetainerBellSession
     /// <summary>Backs out of whatever retainer UI ruri opened (best effort, 12 s; also after a cancel).</summary>
     public async Task CleanupAsync()
     {
-        if (!_ownsBell && !_inside)
+        if (_ownsBell || _inside)
+            await CloseWindowsAsync().ConfigureAwait(false);
+        if (!_held)
             return;
+        _held = false;
+        try
+        {
+            await _framework.Run(_guard.Release).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _log.Warning($"[RetainerSession] Letting the other retainer plugins go on failed: {ex.Message}");
+        }
+    }
+
+    private async Task CloseWindowsAsync()
+    {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         try
         {

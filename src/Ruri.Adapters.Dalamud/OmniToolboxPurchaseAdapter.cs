@@ -149,7 +149,7 @@ public sealed class OmniToolboxPurchaseAdapter : IExternalPurchaseService, ISour
 
     /// <summary>
     /// Probes the Omni module that will serve <paramref name="source"/>: market board
-    /// (VoidPurchase) or NPC shop (VoidNPCShop). The plain overload only covers the market.
+    /// (VoidMarketBoard) or NPC shop (VoidNPCShop). The plain overload only covers the market.
     /// </summary>
     public async Task<IntegrationStatus> ProbeAsync(
         MaterialSourceType source,

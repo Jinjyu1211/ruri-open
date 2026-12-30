@@ -27,6 +27,47 @@ public sealed class RetainerRepriceTests
         Assert.Equal((RepriceAction.Set, 449u), (decision.Action, decision.NewPrice));
     }
 
+    private static NewListingPrice Price(MarketSnapshot? market, bool hq = false, uint vendor = 10)
+        => NewListingPricePolicy.Decide(market, hq, vendor, Own);
+
+    [Fact]
+    public void NewListing_GoesOneBelowTheCheapestOtherSellerOfTheSameQuality()
+    {
+        var market = Market(new MarketOffer(false, 450, 1, 9), new MarketOffer(true, 200, 1, 9), new MarketOffer(false, 50, 1, 8, Mannequin: true));
+        Assert.Equal(449u, Price(market).Price);
+        Assert.Equal(199u, Price(market, hq: true).Price);
+    }
+
+    [Fact]
+    public void NewListing_NeverUndercutsAnOwnListing()
+    {
+        Assert.Equal(400u, Price(Market(new MarketOffer(false, 400, 1, 1), new MarketOffer(false, 450, 1, 9))).Price);
+        Assert.Equal(400u, Price(Market(new MarketOffer(false, 400, 1, 2))).Price);
+        Assert.Equal(379u, Price(Market(new MarketOffer(false, 400, 1, 1), new MarketOffer(false, 380, 1, 9))).Price);
+        Assert.Equal(0u, NewListingPricePolicy.Decide(Market(new MarketOffer(false, 400, 1, 1)), false, 10, new HashSet<ulong>()).Price);
+    }
+
+    [Fact]
+    public void NewListing_WithoutSellersUsesTheMedianOfRecentSales()
+    {
+        var market = Market() with
+        {
+            History = [new(false, 300, Now), new(false, 9_999_999, Now.AddDays(-1)), new(false, 280, Now.AddDays(-2)), new(true, 900, Now)],
+        };
+        Assert.Equal(300u, Price(market).Price);
+        Assert.Equal(900u, Price(market, hq: true).Price);
+    }
+
+    [Fact]
+    public void NewListing_WithoutAUsablePriceIsNotListed()
+    {
+        Assert.Equal(0u, Price(null).Price);
+        Assert.Equal(0u, Price(Market()).Price);
+        Assert.Equal(0u, Price(Market() with { Complete = false, History = [new(false, 300, Now)] }).Price);
+        Assert.Equal(0u, Price(Market(new MarketOffer(false, 10, 1, 9)), vendor: 10).Price);
+        Assert.Equal(10u, Price(Market(new MarketOffer(false, 11, 1, 9)), vendor: 10).Price);
+    }
+
     private static RepriceReport Preview(params RepriceDecision[] decisions)
         => new(false, new RepriceFilter(0, string.Empty), true, decisions, 0, Now);
 

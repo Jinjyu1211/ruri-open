@@ -285,8 +285,8 @@ internal sealed class FakeRetainers : IRetainerListingService
 
     public RetainerListingStatusSnapshot ProbeReadiness() => RetainerListingStatusSnapshot.Idle with
     {
-        DailyRoutinesReady = true,
-        DailyRoutinesDetail = "自动雇员作业与上架改价均已启用。",
+        MarketReady = true,
+        MarketDetail = "Omni Toolbox 1.2.3.4 市场查价已就绪。",
     };
 
     public Task<RetainerListingResult> ListAsync(PresetDocument preset, CancellationToken cancellationToken = default)

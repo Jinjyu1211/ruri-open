@@ -150,6 +150,6 @@ public sealed partial class RuriPlugin
             var status = _retainerListingService.ProbeReadiness();
             return $"上架 {line.Name}{(line.Hq ? "HQ" : string.Empty)}×{line.Quantity}：背包有 {stacks.Sum(static s => s.Quantity)}，能卖 {sellable}；"
                    + $"雇员空栏位 {(view.RetainersKnown ? string.Join("、", view.Retainers.Select(static r => $"{r.Name} {r.FreeMarketSlots}")) : "还没读到")}；"
-                   + $"DailyRoutines {(status.DailyRoutinesReady ? "就绪" : status.DailyRoutinesDetail)}（预览，没有上架）";
+                   + $"{status.MarketDetail}（预览，没有上架）";
         }, cancellationToken);
 }

@@ -69,7 +69,7 @@ public sealed class OmniToolboxIpcBridgeTests
         var host = new OmniHost
         {
             MarketStatus = """{"schemaVersion":1,"available":true,"error":null,"canExecute":false,"canPurchaseInCurrentArea":false,"busy":false,"statusKey":"","operation":null}""",
-            ModuleStatus = """{"schemaVersion":1,"available":true,"module":"VoidPurchase","enabled":false,"configuredEnabled":false,"temporary":false,"canEnable":true,"reason":null}""",
+            ModuleStatus = """{"schemaVersion":1,"available":true,"module":"VoidMarketBoard","enabled":false,"configuredEnabled":false,"temporary":false,"canEnable":true,"reason":null}""",
         };
         using var bridge = new OmniToolboxIpcMarketBridge(host.Plugin, new NullPluginLog());
 
@@ -77,8 +77,8 @@ public sealed class OmniToolboxIpcBridgeTests
 
         Assert.False(snapshot.IsAvailable);
         Assert.True(snapshot.PluginLoaded);
-        Assert.Contains("VoidPurchase 未启用", snapshot.Detail);
-        Assert.Equal("VoidPurchase", host.ModuleQueries[0]);
+        Assert.Contains("VoidMarketBoard 未启用", snapshot.Detail);
+        Assert.Equal("VoidMarketBoard", host.ModuleQueries[0]);
     }
 
     [Fact]
@@ -344,7 +344,7 @@ public sealed class OmniToolboxIpcBridgeTests
 
         public FakePluginInterface Plugin { get; } = new();
         public string Info { get; init; } = """{"ipcVersion":1,"pluginVersion":"1.1.7.4","featuresAvailable":true,"events":[]}""";
-        public string ModuleStatus { get; init; } = """{"module":"VoidPurchase","enabled":true,"canEnable":true}""";
+        public string ModuleStatus { get; init; } = """{"module":"VoidMarketBoard","enabled":true,"canEnable":true}""";
         public string MarketStatus { get; init; } = """{"schemaVersion":1,"available":true,"error":null,"canExecute":true,"canPurchaseInCurrentArea":true,"busy":false,"searchItemID":0,"statusKey":"Feature.MarketPurchase.Status.Ready","operation":null}""";
         public Task<string>? MarketStatusTask { get; init; }
         public string? MarketStart { get; init; }

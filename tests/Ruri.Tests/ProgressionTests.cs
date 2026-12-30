@@ -251,10 +251,6 @@ public sealed class ProgressionTests
     }
 
     [Fact]
-    public void DailyRoutinesCommand_UsesTheNumericWorldId()
-        => Assert.Equal("/pdr worldtravel 1043", DailyRoutinesWorldTravel.Command(1043));
-
-    [Fact]
     public void TurnInRowIndex_FollowsNaturalOrderNotHeldFirst()
     {
         // Miner tab, lv90-100 band as the CN client lists it (verified in game 2026-11-22:
