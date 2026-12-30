@@ -54,7 +54,7 @@ public sealed class CompletionRescueTests
             TimeBudget = TimeSpan.FromSeconds(30),
         };
 
-        var result = new SolverRouter().Solve(context, initial, options);
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, initial, options);
 
         Assert.Equal(SolverStatus.Solved, result.Status);
         Assert.Equal(ExactCraftSearchSolver.AlgorithmName, result.Trace.Algorithm);
@@ -80,7 +80,7 @@ public sealed class CompletionRescueTests
         var context = CraftContext.CreateDefault(craft);
         var initial = new CraftSimulator(context).CreateInitial(0);
 
-        var result = new SolverRouter().Solve(context, initial, SolverOptions.ForDryRun() with
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, initial, SolverOptions.ForDryRun() with
         {
             Goal = SolverGoal.FromCraft(craft),
             AllowStochastic = false,

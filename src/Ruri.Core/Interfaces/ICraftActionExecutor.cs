@@ -19,6 +19,8 @@ public interface ICraftActionExecutor : IClassJobSwitcher
     /// </summary>
     bool IsLiveExecutionAvailable { get; }
 
+    StepState LimitMissionActions(StepState step) => step;
+
     /// <summary>Concrete initialization or configuration error for order preflight.</summary>
     string? LiveExecutionUnavailableReason => IsLiveExecutionAvailable
         ? null

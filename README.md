@@ -1,5 +1,9 @@
 # 琉璃的宝石（ruri）
 
+本改版由 Jinyu 维护，原作者为 [kano](https://github.com/KanoNoUta/ruri-open)。2026-12-30 发布的 0.1.9.6 版接入 [SirenCraft](https://github.com/extrant/SirenCraft)，新增游戏内制作求解器，优化宇宙探索制作。
+
+[插件库链](https://raw.githubusercontent.com/Jinjyu1211/Dalamud/master/pluginmaster.json) · [下载发布包](https://github.com/Jinjyu1211/ruri-open/releases/latest)
+
 FFXIV 国服的 Dalamud 插件：下订单后自动规划材料，并完成制作、采集、钓鱼、购买；另外带练级、任务、票据、宇宙探索、无人岛等日常功能。
 
 这是开源版。没有账号和激活，设置、订单和方案只保存在本机；市场行情来自 [Universalis](https://universalis.app)。
@@ -8,7 +12,7 @@ FFXIV 国服的 Dalamud 插件：下订单后自动规划材料，并完成制�
 
 ## 功能
 
-- **生产**：批量订单、计划检查、方案、收益计算、自带制作求解器、制作笔记
+- **生产**：批量订单、计划检查、方案、收益计算、SirenCraft 制作求解器（原算法降级）、制作笔记
 - **采集**：自动采集、钓鱼和刺鱼、采集笔记
 - **练级与任务**：生产/采集职业练级、自动任务、友好部族
 - **日常与兑换**：军队筹备、理符、老主顾、收藏品、点数兑换
@@ -45,6 +49,7 @@ dotnet test Ruri.sln -c Release --no-build
 
 | 来源 | 用了什么 | 许可证 |
 |---|---|---|
+| [SirenCraft](https://github.com/extrant/SirenCraft) | 生产求解内核与估值网络 | MIT |
 | [Artisan](https://github.com/PunishXIV/Artisan) | 制作公式和求解器接口写法 | BSD-3-Clause |
 | [LlamaLibrary](https://github.com/nt153133/__LlamaLibrary) | 订单 JSON 字段 | MIT |
 | Lumin ImGui（Pondot） | 界面样式和控件 | MIT |

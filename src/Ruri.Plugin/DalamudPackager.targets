@@ -4,6 +4,7 @@
     <RuriReleaseFile Include="ruri.dll;ruri.deps.json;ruri.json" />
     <RuriReleaseFile Include="Ruri.Adapters.Dalamud.dll;Ruri.Core.dll;Ruri.Crafting.dll;Ruri.Infrastructure.dll;Ruri.Planning.dll" />
     <RuriReleaseFile Include="Ruri.Gathering.dll;Ruri.Fishing.dll;Ruri.Cosmic.dll;Ruri.Quests.dll" />
+    <RuriReleaseFile Include="SirenCraft.Core.dll;SirenCraft.Solver.dll" />
     <RuriReleaseFile Include="images/icon.png;THIRD_PARTY_NOTICES.md;LICENSE" />
   </ItemGroup>
   <Target Name="RuriPackagerDebug" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">

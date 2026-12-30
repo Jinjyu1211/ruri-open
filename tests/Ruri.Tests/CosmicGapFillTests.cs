@@ -10,15 +10,47 @@ public sealed class CosmicGapFillTests
     private static readonly DateTime T0 = new(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public void TempActions_OrdinaryCraftsSpendNoneUnlessTold()
+    public void TempActions_OrdinaryMissionsAlsoOfferChargesToAdvisor()
     {
-        Assert.Null(CraftTempActionPolicy.PlanFor(CraftTempActionPolicy.CosmicSteadyHand, -1, -1, expert: false));
+        Assert.Equal(new TempActionPlan(CraftTempActionPolicy.CosmicSteadyHand, -1, 1),
+            CraftTempActionPolicy.PlanFor(CraftTempActionPolicy.CosmicSteadyHand, -1, -1, expert: false));
         Assert.Null(CraftTempActionPolicy.PlanFor(0, 3, -1, expert: true));
-        // Never on the first step, which belongs to Muscle Memory or Reflect.
-        Assert.Equal(new TempActionPlan(CraftTempActionPolicy.MaterialMiracle, -1, 2),
+        Assert.Equal(new TempActionPlan(CraftTempActionPolicy.MaterialMiracle, -1, 1),
             CraftTempActionPolicy.PlanFor(CraftTempActionPolicy.MaterialMiracle, -1, -1, expert: true));
         Assert.Equal(new TempActionPlan(CraftTempActionPolicy.MaterialMiracle, 1, 4),
             CraftTempActionPolicy.PlanFor(CraftTempActionPolicy.MaterialMiracle, 1, 4, expert: false));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissionSkills_RespectObservedChargesAndOrderLimits(bool expert)
+    {
+        var policy = new CraftTempActionPolicy();
+        foreach (var id in new uint[] { 0, 41269, 46843, 12345 })
+        foreach (var count in Enumerable.Range(0, 5))
+        {
+            var observed = new Ruri.Core.Crafting.StepState
+            {
+                Index = 1, SteadyHandLeft = count, MaterialMiracleLeft = count,
+            };
+            policy.Begin(CraftTempActionPolicy.PlanFor(id, -1, -1, expert));
+            var live = policy.LimitMissionActions(observed);
+            Assert.Equal(id == 46843 ? count : 0, live.SteadyHandLeft);
+            Assert.Equal(id == 41269 ? count : 0, live.MaterialMiracleLeft);
+            policy.Begin(CraftTempActionPolicy.PlanFor(id, 1, 2, expert));
+            int Available(int index)
+            {
+                var limited = policy.LimitMissionActions(observed with { Index = index });
+                return limited.SteadyHandLeft + limited.MaterialMiracleLeft;
+            }
+            Assert.Equal(0, Available(1));
+            Assert.Equal(id is 46843 or 41269 ? Math.Min(count, 1) : 0, Available(2));
+            policy.Used(2, T0);
+            Assert.Equal(0, Available(6));
+            policy.Begin(CraftTempActionPolicy.PlanFor(id, 0, 1, expert));
+            Assert.Equal(0, Available(1));
+        }
     }
 
     [Fact]

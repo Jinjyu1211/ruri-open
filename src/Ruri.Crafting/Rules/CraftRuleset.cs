@@ -312,6 +312,8 @@ public sealed record CraftRuleset
                 flags: F(CraftActionFlags.ConsumesStep), effect: BuffEffectKind.Innovation4),
             Def(CraftAction.GreatStrides, "Great Strides", 21, 32, 0,
                 flags: F(CraftActionFlags.ConsumesStep), effect: BuffEffectKind.GreatStrides3),
+            Def(CraftAction.SteadyHand, "宇宙稳手", 1, 0, 0, flags: CraftActionFlags.ConsumesStep),
+            Def(CraftAction.MaterialMiracle, "奇迹之材", 1, 0, 0),
             Def(CraftAction.QuickInnovation, "Quick Innovation", 96, 0, 0,
                 flags: F(CraftActionFlags.RequiresSpecialist, CraftActionFlags.KeepsCurrentCondition),
                 effect: BuffEffectKind.QuickInnovation1,

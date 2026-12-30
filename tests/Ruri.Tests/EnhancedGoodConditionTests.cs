@@ -11,6 +11,23 @@ namespace Ruri.Tests;
 
 public sealed class EnhancedGoodConditionTests
 {
+    [Fact]
+    public void MainHandSwap_ClearsEffectAndRetriesUnavailableRows()
+    {
+        var effect = new Ruri.Adapters.Dalamud.MainHandEffect();
+        static string Description(uint id) => id == 51780
+            ? "宇宙工具最终阶段\r\n高品质状态时品质上升量是通常状态的1.75倍。"
+            : "";
+
+        Assert.True(effect.Resolve(51780, Description));
+        Assert.False(effect.Resolve(47165, Description));
+        Assert.True(effect.Resolve(51780, Description));
+        Assert.False(effect.Resolve(0, Description));
+        Assert.False(effect.Resolve(51780, _ => null));
+        Assert.True(effect.Resolve(51780, Description));
+        Assert.False(effect.Resolve(1, _ => "报酬增加至1.75倍"));
+    }
+
     private static CraftState Craft(bool enhanced = false, bool expert = false) => new()
     {
         StatCraftsmanship = 1000, StatControl = 1000, StatCP = 649, StatLevel = 100,

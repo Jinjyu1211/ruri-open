@@ -33,6 +33,10 @@ public static class CraftActionStateFingerprint
             writer.Write(step.GreatStridesSteps);
             writer.Write(step.FinalAppraisalSteps);
             writer.Write(step.MuscleMemorySteps);
+            writer.Write(step.SteadyHandSteps);
+            writer.Write(step.SteadyHandLeft);
+            writer.Write(step.MaterialMiracleLeft);
+            writer.Write(step.MaterialMiracleMs > 0);
             writer.Write(step.ExpedienceSteps);
             writer.Write(step.CarefulObservationLeft);
             writer.Write(step.HeartAndSoulAvailable);

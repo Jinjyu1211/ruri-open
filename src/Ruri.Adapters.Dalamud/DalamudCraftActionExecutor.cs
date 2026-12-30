@@ -424,6 +424,48 @@ public sealed class DalamudCraftActionExecutor : ICraftActionExecutor
         return false;
     }
 
+    // Called only on the framework thread. Keep game pointers local to this read.
+    public unsafe (uint RecipeId, uint ResultItemId) ReadNotebookSelection(bool contextMenu)
+    {
+        var note = ReadRecipeActivationState();
+        var id = note.SelectedRecipeId.GetValueOrDefault();
+        if (id == 0 || !note.Matches(id))
+            return default;
+        var agent = AgentRecipeNote.Instance();
+        return (id, contextMenu && agent != null ? agent->ContextMenuResultItemId : 0);
+    }
+
+    public unsafe IReadOnlyDictionary<uint, int>? ReadAssignedHq(uint recipeId)
+    {
+        if (recipeId == 0 || !ReadRecipeActivationState().Matches(recipeId))
+            return null;
+        var note = RecipeNote.Instance();
+        if (note == null || note->RecipeList == null || note->RecipeList->SelectedRecipe == null)
+            return null;
+        var entries = (RecipeNoteIngredientEntry*)note->RecipeList->SelectedRecipe;
+        var assigned = new Dictionary<uint, int>();
+        for (var i = 0; i < RecipeNoteIngredientCount; i++)
+        {
+            var entry = entries + i;
+            if (entry->ItemId == 0)
+                break;
+            if (entry->NumAssignedHq > entry->NumTotal)
+                return null;
+            assigned[entry->ItemId] = assigned.GetValueOrDefault(entry->ItemId) + entry->NumAssignedHq;
+        }
+        return assigned;
+    }
+
+    public unsafe bool StartSelectedRecipe(uint recipeId)
+    {
+        if (!IsLiveExecutionAvailable || IsCraftSessionActive || recipeId == 0
+            || !ReadRecipeActivationState().Matches(recipeId))
+            return false;
+        var addon = _gameGui.GetAddonByName<AddonRecipeNote>("RecipeNote", 1);
+        return addon != null && addon->SynthesizeButton != null && addon->SynthesizeButton->IsEnabled
+            && TryPressSynthesisButton();
+    }
+
     private unsafe CraftSessionStartPolicy.RecipeActivationState ReadRecipeActivationState()
     {
         var addon = _gameGui.GetAddonByName<AddonRecipeNote>("RecipeNote", 1);
@@ -902,7 +944,14 @@ public sealed class DalamudCraftActionExecutor : ICraftActionExecutor
             return CraftActionAttempt.Rejected(rejection);
         }
 
-        if (!_actionResolver.TryResolve(request.Action, request.ClassJobId, out var resolved))
+        uint dutyId = request.Action switch
+        {
+            CraftAction.SteadyHand => 46843,
+            CraftAction.MaterialMiracle => 41269,
+            _ => 0,
+        };
+        ResolvedCraftAction resolved = default;
+        if (dutyId == 0 && !_actionResolver.TryResolve(request.Action, request.ClassJobId, out resolved))
         {
             var reason = $"技能 {request.Action} 在职业 {request.ClassJobId} 下找不到对应的游戏技能";
             _log.Warning($"[CraftActionExecutor] {reason}");
@@ -932,6 +981,25 @@ public sealed class DalamudCraftActionExecutor : ICraftActionExecutor
                     var actionManager = ActionManager.Instance();
                     if (actionManager == null)
                         return (ManagerAvailable: false, Status: uint.MaxValue, Sent: false);
+
+                    if (dutyId != 0)
+                    {
+                        if (ValidateRequestAgainstObservation(request, _stateObserver.GetCurrentState()) != null)
+                            return (ManagerAvailable: true, Status: uint.MaxValue, Sent: false);
+                        var duty = DutyActionManager.GetInstanceIfReady();
+                        if (duty != null)
+                        {
+                            for (var i = 0; i < duty->NumValidSlots && i < 2; i++)
+                            {
+                                if (duty->ActionId[i] != dutyId || duty->CurCharges[i] == 0) continue;
+                                var slot = (uint)(26 + i);
+                                var code = actionManager->GetActionStatus(ActionType.GeneralAction, slot);
+                                return (ManagerAvailable: true, Status: code, Sent: code == 0 &&
+                                    actionManager->UseAction(ActionType.GeneralAction, slot));
+                            }
+                        }
+                        return (ManagerAvailable: true, Status: uint.MaxValue, Sent: false);
+                    }
 
                     var status = actionManager->GetActionStatus(actionType, resolved.ActionId);
                     if (status != 0)
@@ -965,11 +1033,11 @@ public sealed class DalamudCraftActionExecutor : ICraftActionExecutor
 
             if (!dispatch.Sent)
             {
-                _log.Warning($"[CraftActionExecutor] UseAction returned false for {request.Action} (id {resolved.ActionId}).");
-                return CraftActionAttempt.Rejected($"游戏拒绝了技能 {request.Action}（技能 ID {resolved.ActionId}）");
+                _log.Warning($"[CraftActionExecutor] UseAction returned false for {request.Action} (id {(dutyId != 0 ? dutyId : resolved.ActionId)}).");
+                return CraftActionAttempt.Rejected($"游戏拒绝了技能 {request.Action}（技能 ID {(dutyId != 0 ? dutyId : resolved.ActionId)}）");
             }
 
-            _log.Information($"[CraftActionExecutor] Sent {request.Action} (id {resolved.ActionId}, {resolved.Kind}) at step {request.ExpectedStepIndex}.");
+            _log.Information($"[CraftActionExecutor] Sent {request.Action} (id {(dutyId != 0 ? dutyId : resolved.ActionId)}, {resolved.Kind}) at step {request.ExpectedStepIndex}.");
             return CraftActionAttempt.Sent();
         }
         catch (Exception ex)

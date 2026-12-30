@@ -280,6 +280,16 @@ public sealed class DalamudCraftStateObserver : ICraftStateObserver, IDisposable
         var finalAppraisalSteps = 0;
         var muscleMemorySteps = 0;
         var expedienceSteps = 0;
+        int steady = 0, miracleMs = 0, hands = 0, miracles = 0;
+        var duty = DutyActionManager.GetInstanceIfReady();
+        if (duty != null)
+        {
+            for (var i = 0; i < duty->NumValidSlots && i < 2; i++)
+            {
+                if (duty->ActionId[i] == 46843) hands = duty->CurCharges[i];
+                if (duty->ActionId[i] == 41269) miracles = duty->CurCharges[i];
+            }
+        }
         var hasHeartAndSoul = false;
         var hasTrainedPerfection = false;
         foreach (var status in localPlayer.StatusList)
@@ -313,6 +323,12 @@ public sealed class DalamudCraftStateObserver : ICraftStateObserver, IDisposable
                     break;
                 case HeartAndSoulStatusId:
                     hasHeartAndSoul = true;
+                    break;
+                case 4839:
+                    steady = status.Param;
+                    break;
+                case 4220:
+                    miracleMs = Math.Clamp((int)(Math.Abs(status.RemainingTime) * 1000), 1, 45000);
                     break;
                 case ExpedienceStatusId:
                     expedienceSteps = status.Param;
@@ -360,6 +376,10 @@ public sealed class DalamudCraftStateObserver : ICraftStateObserver, IDisposable
                 GreatStridesSteps = greatStridesSteps,
                 FinalAppraisalSteps = finalAppraisalSteps,
                 MuscleMemorySteps = muscleMemorySteps,
+                SteadyHandSteps = steady,
+                SteadyHandLeft = hands,
+                MaterialMiracleLeft = miracles,
+                MaterialMiracleMs = miracleMs,
                 ExpedienceSteps = expedienceSteps,
                 // Limited-use resources: the client exposes only the "no more" flags and the
                 // active buffs. The "not exhausted" defaults (3 uses / available) are an

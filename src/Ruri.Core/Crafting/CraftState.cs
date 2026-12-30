@@ -36,4 +36,7 @@ public sealed record CraftState
     public bool IsCollectable { get; init; }
     public int RequiredQuality { get; init; }
     public int InitialQuality { get; init; }
+
+    /// <summary>Mission preference above the preflight floor. Zero keeps normal order semantics.</summary>
+    public int LiveQualityTarget { get; init; }
 }

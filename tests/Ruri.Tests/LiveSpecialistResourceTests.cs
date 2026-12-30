@@ -24,8 +24,16 @@ public sealed class LiveSpecialistResourceTests
         var observed = new CraftSimulator(context).CreateInitial(0) with { CarefulObservationLeft = 3, HeartAndSoulAvailable = true };
         var options = SolverOptions.ForLive() with { Goal = new SolverGoal(SolverGoalKind.CompleteOnly) };
 
-        var result = new SolverRouter().Solve(context, CraftingExecutor.ForSolver(craft, observed), options);
-
-        Assert.Equal(SolverStatus.Solved, result.Status);
+        var simulator = new CraftSimulator(context);
+        var router = new SolverRouter();
+        for (var i = 0; i < options.MaxDepth && simulator.GetResult(observed) == CraftResult.InProgress; i++)
+        {
+            var state = CraftingExecutor.ForSolver(craft, observed);
+            var result = router.Solve(context, state, options);
+            Assert.True(LiveSolverDecision.CanExecute(result, options.Goal), result.Reason);
+            Assert.True(simulator.CanUseAction(state, result.RecommendedAction));
+            observed = simulator.SimulateDeterministic(state, result.RecommendedAction).State;
+        }
+        Assert.Equal(craft.CraftProgress, observed.Progress);
     }
 }

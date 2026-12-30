@@ -32,6 +32,18 @@ public sealed class MonteCarloEvaluator
         SolverMetrics? expected = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
+        return EvaluateCore(start, maxDepth, (state, _) => policy(state), rounds, goal, expected);
+    }
+
+    internal MonteCarloReport EvaluateMacro(StepState start, IReadOnlyList<CraftAction> plan,
+        int rounds, SolverGoal goal, SolverMetrics expected)
+        // Observe completion on the iteration following the final command.
+        => EvaluateCore(start, plan.Count + 1, (_, i) => i < plan.Count ? plan[i] : null,
+            rounds, goal, expected);
+
+    private MonteCarloReport EvaluateCore(StepState start, int maxDepth,
+        Func<StepState, int, CraftAction?> policy, int rounds, SolverGoal goal, SolverMetrics? expected)
+    {
         var simulator = new CraftSimulator(_context);
         var craft = _context.Craft;
         var qualities = new List<int>(rounds);
@@ -72,7 +84,7 @@ public sealed class MonteCarloEvaluator
                     break;
                 }
 
-                var action = policy(state);
+                var action = policy(state, steps);
                 if (action == null || action == CraftAction.None)
                 {
                     failures["NoPolicy"] = failures.GetValueOrDefault("NoPolicy") + 1;

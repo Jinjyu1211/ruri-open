@@ -519,6 +519,7 @@ public sealed class CosmicRulesTests
 
         settings.Recipes[10] = new RecipeSettings { UseGlobal = false, Profile = new CraftProfile { Strategy = CraftStrategy.MaximizeQuality } };
         Assert.Equal(CraftStrategy.MaximizeQuality, CraftPlanner.Resolve(normal, settings, eff, RunMode.Standard).Strategy);
+        Assert.Equal(CraftStrategy.MaximizeQuality, CraftPlanner.Resolve(normal, settings, eff, RunMode.Leveling).Strategy);
         settings.Recipes[10].UseGlobal = true;
         Assert.Equal(CraftStrategy.Standard, CraftPlanner.Resolve(normal, settings, eff, RunMode.Standard).Strategy);
 

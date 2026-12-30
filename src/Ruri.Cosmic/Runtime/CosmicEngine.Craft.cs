@@ -183,7 +183,8 @@ public sealed partial class CosmicEngine
             _craftTopTarget &= request.QualityTargets[0] >= recipe.Quality;
         }
 
-        _log.Info($"制作 {recipe.ItemId} × {count}（配方 {recipe.RecipeId}）。");
+        var targets = request.QualityTargets.Count == 0 ? "仅进展" : string.Join("/", request.QualityTargets);
+        _log.Info($"制作 {recipe.ItemId} × {count}（配方 {recipe.RecipeId}），策略 {profile.Strategy}，品质目标 {targets}。");
         return true;
     }
 

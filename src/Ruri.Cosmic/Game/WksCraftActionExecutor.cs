@@ -46,65 +46,22 @@ public sealed class WksCraftActionExecutor : ICraftActionExecutor
     /// <summary>Temporary-action budget of the current cosmic craft order (set by the craft bridge).</summary>
     public Logic.CraftTempActionPolicy TempActions { get; } = new();
 
+    public StepState LimitMissionActions(StepState step) => TempActions.LimitMissionActions(step);
+
     public async Task<CraftActionAttempt> ExecuteActionAsync(CraftActionRequest request, CancellationToken ct = default)
     {
-        // Spend the mission's temporary action between solver steps. When the observed state then
-        // changes, report "rejected before send" so the live loop refreshes and re-plans.
-        if (TempActions.Plan is { } plan)
+        var mission = request.Action is CraftAction.SteadyHand or CraftAction.MaterialMiracle;
+        if (mission)
         {
-            var used = await _framework.Run(() =>
-            {
-                var (slot, charges) = DutySlot(plan.ActionId);
-                if (slot < 0 || HasStatus(plan.ActionId == Logic.CraftTempActionPolicy.MaterialMiracle ? 4220u : 4839u)
-                    || !TempActions.ShouldUse(request.ExpectedStepIndex, charges, DateTime.UtcNow))
-                    return false;
-                if (!UseDutyAction(slot))
-                    return false;
-                TempActions.Used(request.ExpectedStepIndex, DateTime.UtcNow);
-                return true;
-            }, ct).ConfigureAwait(false);
-            if (used)
-            {
-                var until = DateTime.UtcNow + TimeSpan.FromSeconds(2.5);
-                while (DateTime.UtcNow < until)
-                {
-                    await Task.Delay(100, ct).ConfigureAwait(false);
-                    var state = _inner.GetCurrentState();
-                    if (state.Revision != request.ExpectedRevision && !_condition[ConditionFlag.ExecutingCraftingAction])
-                        return CraftActionAttempt.ReplanAfterTempAction("已使用宇宙探索临时技能，按新状态重新规划。");
-                }
-            }
+            var step = _inner.GetCurrentState().Step;
+            if (step == null || (request.Action == CraftAction.SteadyHand
+                    ? LimitMissionActions(step).SteadyHandLeft : LimitMissionActions(step).MaterialMiracleLeft) <= 0)
+                return CraftActionAttempt.Rejected("宇宙技能已不可用或达到使用限制。");
         }
-
-        return await _inner.ExecuteActionAsync(request, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>奇迹之材 (status 4220) / 宇宙稳手 (status 4839) still active: don't spend another charge.</summary>
-    private static unsafe bool HasStatus(uint statusId)
-    {
-        var player = FFXIVClientStructs.FFXIV.Client.Game.Control.Control.GetLocalPlayer();
-        return player != null && player->StatusManager.HasStatus(statusId);
-    }
-
-    /// <summary>Duty-action slot holding <paramref name="actionId"/> and its charges, or -1.</summary>
-    private static unsafe (int Slot, int Charges) DutySlot(uint actionId)
-    {
-        var m = FFXIVClientStructs.FFXIV.Client.Game.DutyActionManager.GetInstanceIfReady();
-        if (m == null)
-            return (-1, 0);
-        for (var i = 0; i < m->NumValidSlots && i < 2; i++)
-            if (m->ActionId[i] == actionId)
-                return (i, m->CurCharges[i]);
-        return (-1, 0);
-    }
-
-    /// <summary>Duty action slots are GeneralAction 26 (slot 1) and 27 (slot 2).</summary>
-    private static unsafe bool UseDutyAction(int slot)
-    {
-        var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
-        var id = (uint)(26 + slot);
-        return am->GetActionStatus(FFXIVClientStructs.FFXIV.Client.Game.ActionType.GeneralAction, id) == 0
-               && am->UseAction(FFXIVClientStructs.FFXIV.Client.Game.ActionType.GeneralAction, id);
+        var attempt = await _inner.ExecuteActionAsync(request, ct).ConfigureAwait(false);
+        if (mission && attempt.Disposition == CraftActionDisposition.Sent)
+            TempActions.Used(request.ExpectedStepIndex, DateTime.UtcNow);
+        return attempt;
     }
     public bool IsCraftSessionActive => _inner.IsCraftSessionActive;
     public Task WaitForActionCompletionAsync(CancellationToken ct = default) => _inner.WaitForActionCompletionAsync(ct);

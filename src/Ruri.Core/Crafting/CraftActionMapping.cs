@@ -122,7 +122,7 @@ public static class CraftActionCatalog
     public static IReadOnlyList<CraftActionCatalogEntry> Entries => CatalogEntries;
 
     public static bool IsSupported(CraftAction action)
-        => SupportedActions.Contains(action);
+        => action is CraftAction.SteadyHand or CraftAction.MaterialMiracle || SupportedActions.Contains(action);
 
     public static bool IsExpectedKind(CraftAction action, GameCraftActionKind kind)
         => SupportedActionKinds.Contains((action, kind));

@@ -87,7 +87,8 @@ internal static class FeatureCatalog
         new("history", "生产记录", FeatureGroup.Production, new(NavPage.History), "历史 上架记录"),
         new("craft-settings", "制作设置", FeatureGroup.Production, new(NavPage.Settings, Section: SettingsSection.Crafting, Card: "settings-craft"),
             "食物 药酒 药水 制作地点 住宅 收藏品档位"),
-        new("solver", "求解预览", FeatureGroup.Production, new(NavPage.Diagnostics, 2), "模拟 手法 宏 技能"),
+        new("solver", "求解器", FeatureGroup.Production, new(NavPage.Diagnostics, 2),
+            "模拟 手法 宏 导出 导入 缓存 搜索物品 SirenCraft 内核 技能 食物 药酒 料理 属性加成"),
 
         // ---- 采集与钓鱼 ----
         new("gather", "自动采集", FeatureGroup.Gathering, new(NavPage.Settings, Section: SettingsSection.Gathering),

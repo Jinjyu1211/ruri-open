@@ -20,7 +20,7 @@ public sealed class SolverRouterTests
     public void NormalConservative_RoutesToBeamSearch()
     {
         var (context, initial) = Prepare(SolverFixtures.LowLevelNormalRecipe);
-        var result = new SolverRouter().Solve(context, initial, SolverOptions.ForDryRun());
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, initial, SolverOptions.ForDryRun());
 
         Assert.Equal("DeterministicBeamSearch", result.Trace.Algorithm);
     }
@@ -30,7 +30,7 @@ public sealed class SolverRouterTests
     {
         var (context, initial) = Prepare(SolverFixtures.LowLevelNormalRecipe);
         var options = SolverOptions.ForDryRun() with { AllowStochastic = true };
-        var result = new SolverRouter().Solve(context, initial, options);
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, initial, options);
 
         Assert.True(result.Trace.Algorithm is "StochasticExpectimax" or "StochasticExpectimax+ExactFinish",
             result.Trace.Algorithm);
@@ -42,7 +42,7 @@ public sealed class SolverRouterTests
         var ruleset = CraftRuleset.Current with { ConditionTransitions = ConditionTransitionModel.ExpertModeled() };
         var context = new CraftContext(SolverFixtures.ExpertConditionRecipe, ruleset);
         var initial = new CraftSimulator(context).CreateInitial();
-        var result = new SolverRouter().Solve(context, initial, SolverOptions.ForDryRun());
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, initial, SolverOptions.ForDryRun());
 
         Assert.Equal("ExpertPolicy", result.Trace.Algorithm);
         Assert.True(result.Status is SolverStatus.Solved or SolverStatus.Partial);
@@ -54,7 +54,7 @@ public sealed class SolverRouterTests
         var context = CraftContext.CreateDefault(SolverFixtures.ExpertConditionRecipe);
         var options = SolverOptions.ForLive() with { AllowStochastic = true };
 
-        Assert.Equal("StochasticExpectimax", new SolverRouter().SelectAlgorithm(context, options));
+        Assert.Equal("StochasticExpectimax", new SolverRouter(useSirenCraft: false).SelectAlgorithm(context, options));
         Assert.True(new StochasticExpectimaxSolver().CanSolve(context));
     }
 
@@ -63,7 +63,7 @@ public sealed class SolverRouterTests
     {
         var context = new CraftContext(SolverFixtures.ExpertConditionRecipe, CraftRuleset.Current);
         var initial = new CraftSimulator(context).CreateInitial();
-        var result = new SolverRouter().Solve(context, initial, SolverOptions.ForDryRun());
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, initial, SolverOptions.ForDryRun());
 
         Assert.Equal(SolverStatus.Unsupported, result.Status);
         Assert.Contains("expert", result.Reason, System.StringComparison.OrdinalIgnoreCase);
@@ -74,7 +74,7 @@ public sealed class SolverRouterTests
     {
         var (context, initial) = Prepare(SolverFixtures.LowLevelNormalRecipe);
         var invalid = initial with { RemainingCP = -5 };
-        var result = new SolverRouter().Solve(context, invalid, SolverOptions.ForDryRun());
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, invalid, SolverOptions.ForDryRun());
 
         Assert.Equal(SolverStatus.Unsupported, result.Status);
     }
@@ -87,7 +87,7 @@ public sealed class SolverRouterTests
         var ruleset = CraftRuleset.Current with { ConditionTransitions = ConditionTransitionModel.ExpertModeled() };
         var context = new CraftContext(SolverFixtures.ExpertConditionRecipe, ruleset);
         var simulator = new CraftSimulator(context);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
 
         var initial = simulator.CreateInitial();
         var first = router.Solve(context, initial, SolverOptions.ForDryRun());
@@ -104,7 +104,7 @@ public sealed class SolverRouterTests
     public async Task SolveAsync_RunsOffThreadAndReturnsResult()
     {
         var (context, initial) = Prepare(SolverFixtures.LowLevelNormalRecipe);
-        var result = await new SolverRouter().SolveAsync(
+        var result = await new SolverRouter(useSirenCraft: false).SolveAsync(
             context,
             initial,
             SolverOptions.ForDryRun(),
@@ -120,7 +120,7 @@ public sealed class SolverRouterTests
         var (context, initial) = Prepare(SolverFixtures.HighLevelBuffRecipe);
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        var result = await new SolverRouter().SolveAsync(
+        var result = await new SolverRouter(useSirenCraft: false).SolveAsync(
             context,
             initial,
             SolverOptions.ForDryRun(),

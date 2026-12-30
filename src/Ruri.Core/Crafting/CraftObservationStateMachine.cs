@@ -41,8 +41,15 @@ public sealed class CraftObservationStateMachine
 
         var candidate = Project(frame);
         var normalizedCandidate = candidate.Revision == 0 ? candidate : candidate with { Revision = 0 };
+        // A ticking duration changes the planning horizon, not the identity of the action snapshot.
+        if (normalizedCandidate.Step is { MaterialMiracleMs: > 0 } timed)
+            normalizedCandidate = normalizedCandidate with { Step = timed with { MaterialMiracleMs = 1 } };
         if (Equals(normalizedCandidate, _normalizedCurrent))
+        {
+            if (_current.Step?.MaterialMiracleMs != candidate.Step?.MaterialMiracleMs)
+                _current = candidate with { Revision = _revision };
             return _current;
+        }
 
         _revision = checked(_revision + 1);
         _current = candidate with { Revision = _revision };
@@ -313,6 +320,10 @@ public sealed class CraftObservationStateMachine
             || step.GreatStridesSteps is < 0 or > 5
             || step.FinalAppraisalSteps is < 0 or > 7
             || step.MuscleMemorySteps is < 0 or > 7
+            || step.SteadyHandSteps is < 0 or > 5
+            || step.SteadyHandLeft is < 0 or > 255
+            || step.MaterialMiracleLeft is < 0 or > 255
+            || step.MaterialMiracleMs is < 0 or > 45000
             || step.ExpedienceSteps is < 0 or > 1
             || step.CarefulObservationLeft is < 0 or > 3)
         {
@@ -364,6 +375,10 @@ public sealed class CraftObservationStateMachine
         GreatStridesSteps = step.GreatStridesSteps,
         FinalAppraisalSteps = step.FinalAppraisalSteps,
         MuscleMemorySteps = step.MuscleMemorySteps,
+        SteadyHandSteps = step.SteadyHandSteps,
+        SteadyHandLeft = step.SteadyHandLeft,
+        MaterialMiracleLeft = step.MaterialMiracleLeft,
+        MaterialMiracleMs = step.MaterialMiracleMs,
         ExpedienceSteps = step.ExpedienceSteps,
         CarefulObservationLeft = step.CarefulObservationLeft ?? 0,
         HeartAndSoulAvailable = step.HeartAndSoulAvailable ?? false,

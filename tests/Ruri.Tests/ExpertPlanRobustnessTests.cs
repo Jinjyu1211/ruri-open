@@ -82,7 +82,7 @@ public sealed class ExpertPlanRobustnessTests
         var goal = SolverGoal.FromCraft(fixture.Craft);
 
         // The live loop calls expert recipes with AllowStochastic = true.
-        var result = new SolverRouter().Solve(context, state, SolverOptions.ForLive() with
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, state, SolverOptions.ForLive() with
         {
             Goal = goal,
             AllowStochastic = true,
@@ -103,7 +103,7 @@ public sealed class ExpertPlanRobustnessTests
         var fixture = RealRecipeFixtures.Get("r34587 audit CollectHigh expert");
         var craft = fixture.Craft;
         var goal = SolverGoal.FromCraft(craft);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         var context = CraftContext.CreateDefault(craft);
         var simulator = new CraftSimulator(context);
         var preflight = router.Solve(context, simulator.CreateInitial(fixture.StartQuality), NodeBounded(goal));

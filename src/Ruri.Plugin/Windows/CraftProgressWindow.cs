@@ -20,6 +20,8 @@ namespace Ruri.Windows;
 public sealed partial class CraftProgressWindow : Window, IDisposable
 {
     private readonly Func<ICraftStateObserver> _observer;
+    private Action<CraftSnapshot>? _takeOver;
+    private Func<bool>? _busy;
     private readonly IRecipeProvider _recipeProvider;
     private readonly IItemCatalog _itemCatalog;
     private readonly Func<PluginConfiguration> _config;
@@ -81,6 +83,15 @@ public sealed partial class CraftProgressWindow : Window, IDisposable
         LuminWidgets.TextWrapped(LuminTheme.TextPrimary, ResolveRecipeName(snapshot.RecipeId));
         LuminLayout.Gap(LuminTheme.SpaceXs);
         CraftProgressView.Draw(snapshot, showHeader: false);
+        if (_takeOver != null && snapshot.HasUsableStep && !snapshot.IsComplete && !snapshot.IsFailed && !snapshot.IsAborted)
+        {
+            LuminLayout.Gap(LuminTheme.SpaceXs);
+            if (LuminButtons.Button("notebook-takeover", "交给 Ruri 制作本件", FontAwesomeIcon.Play,
+                    LuminButtonKind.Primary, enabled: _busy?.Invoke() != true && !snapshot.IsActionExecuting,
+                    disabledReason: "已有任务在运行或当前动作尚未结算。",
+                    tooltip: "从当前进度、品质、耐久和 CP 继续，只完成这一件。/ruri stop 可停止。"))
+                _takeOver(snapshot);
+        }
         DrawPacingControls();
     }
 

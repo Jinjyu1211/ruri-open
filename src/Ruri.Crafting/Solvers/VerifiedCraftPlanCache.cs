@@ -104,6 +104,21 @@ internal sealed class VerifiedCraftPlanCache
         return null;
     }
 
+    public void Clear()
+    {
+        lock (_gate)
+            _entries.Clear();
+    }
+
+    public int Count
+    {
+        get
+        {
+            lock (_gate)
+                return _entries.Count;
+        }
+    }
+
     private static bool Eligible(CraftContext context, SolverOptions options)
         => !context.IsExpert && !options.AllowStochastic && !options.PreferProbabilityAnalysis
            && options.Goal.Kind is SolverGoalKind.MaximizeHqQuality or SolverGoalKind.MeetCollectableThreshold;

@@ -1,13 +1,11 @@
+using Ruri.Core.Crafting;
+
 namespace Ruri.Cosmic.Logic;
 
 /// <summary>Mission temporary crafting action budget for one craft order.</summary>
 public sealed record TempActionPlan(uint ActionId, int MaxUses, int MinStep);
 
-/// <summary>
-/// When to spend a cosmic temporary crafting action. The solver never plans these: the executor
-/// uses one between solver steps and the solver re-plans from the observed state (conditions for
-/// 奇迹之材, guaranteed success for 宇宙稳手).
-/// </summary>
+/// <summary>Limits the mission charges available to the live advisor.</summary>
 public sealed class CraftTempActionPolicy
 {
     public const uint MaterialMiracle = 41269;
@@ -21,14 +19,8 @@ public sealed class CraftTempActionPolicy
 
     public TempActionPlan? Plan { get; private set; }
 
-    /// <summary>
-    /// The plan for one order. Without an explicit use count only expert recipes spend the action:
-    /// ordinary crafts run a route the solver proved from normal conditions, and the action takes a
-    /// step of its own (it costs about a second, ticks Veneration/Innovation down, and on step 1
-    /// forfeits Muscle Memory/Reflect; seen 2026-11-23) without the route needing it.
-    /// </summary>
     public static TempActionPlan? PlanFor(uint actionId, int maxUses, int minStep, bool expert)
-        => actionId == 0 || (!expert && maxUses < 0) ? null : new(actionId, maxUses, minStep < 0 ? 2 : minStep);
+        => actionId == 0 ? null : new(actionId, maxUses, Math.Max(1, minStep));
 
     public int Uses => _uses;
 
@@ -38,6 +30,20 @@ public sealed class CraftTempActionPolicy
         _uses = 0;
         _lastUse = DateTime.MinValue;
         _lastUseStep = int.MinValue;
+    }
+
+    public StepState LimitMissionActions(StepState step)
+    {
+        var plan = Plan;
+        var limit = plan == null || step.Index < plan.MinStep ? 0
+            : plan.MaxUses < 0 ? int.MaxValue : Math.Max(0, plan.MaxUses - Uses);
+        return step with
+        {
+            SteadyHandLeft = plan?.ActionId == CosmicSteadyHand
+                ? Math.Min(limit, step.SteadyHandLeft) : 0,
+            MaterialMiracleLeft = plan?.ActionId == MaterialMiracle
+                ? Math.Min(limit, step.MaterialMiracleLeft) : 0,
+        };
     }
 
     public bool ShouldUse(int stepIndex, int chargesLeft, DateTime now)

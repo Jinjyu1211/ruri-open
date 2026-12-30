@@ -8,6 +8,8 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Ruri.Core.Crafting;
 using Ruri.Core.Interfaces;
+using Ruri.Core.Models;
+using Ruri.Crafting.Execution;
 using Ruri.Crafting.Rules;
 using Ruri.Crafting.Simulation;
 using Ruri.Crafting.Solvers;
@@ -28,36 +30,102 @@ public sealed partial class MainWindow
     private volatile string? _solveError;
     private volatile bool _solverRunning;
     private long _solveGeneration;
+    private SolverResult? _displayedPreview;
+    private CraftState? _previewCraft;
     private CancellationTokenSource? _solveCts;
     private int _solveGoalKind;
+    private uint? _materialRecipe;
+    private bool _useBagHq = true;
+    private readonly Dictionary<uint, int> _plannedHq = new();
     private int _solveRiskProfile;
     private bool _solveAllowStochastic;
     private int _solveMonteCarloRounds;
+    private bool _solverUseConsumables;
+    private string _solverFoodSearch = string.Empty;
+    private string _solverMedicineSearch = string.Empty;
+    private CraftingConsumablePreference _solverFood = CraftingConsumablePreference.Default;
+    private CraftingConsumablePreference _solverMedicine = CraftingConsumablePreference.Default;
+    private SolverConsumableBoost? _solverBoost;
+    private string? _solverUsedBoost;
+
+    private uint? _notebookRecipeId;
+    private bool _runNotebookPreview;
+
+    private bool _usingNotebookAmounts;
+
+    internal void SimulateNotebookRecipe(CraftRecipe recipe, ItemCatalogEntry item, IReadOnlyDictionary<uint, int> assigned)
+    {
+        Interlocked.Increment(ref _solveGeneration);
+        _solveCts?.Cancel();
+        _solverRunning = false;
+        _previewCraft = null;
+        _cachedUiGameState = null;
+        SelectSolverItem(item);
+        _notebookRecipeId = recipe.RecipeId;
+        _materialRecipe = recipe.RecipeId;
+        _plannedHq.Clear();
+        foreach (var ingredient in recipe.IngredientQuality)
+            if (ingredient.CanBeHq)
+                _plannedHq[ingredient.ItemId] = Math.Clamp(assigned.GetValueOrDefault(ingredient.ItemId), 0, ingredient.Quantity);
+        _useBagHq = false;
+        _usingNotebookAmounts = true;
+        _solverUseConsumables = false;
+        _solverBoost = null;
+        _solveGoalKind = (int)(recipe.CanHq || recipe.IsCollectable ? SolverGoalKind.MaximizeHqQuality
+            : recipe.RequiredQuality > 0 ? SolverGoalKind.MeetCollectableThreshold : SolverGoalKind.CompleteOnly);
+        _runNotebookPreview = true;
+        _selectedNavTab = NavDiagnostics;
+        _diagnosticsTab = 2;
+        IsOpen = true;
+    }
 
     private void DrawSolverPreview()
     {
-        var selected = _selectedItem;
+        DrawSolverLive();
+        DrawSolverItemSearch();
+        DrawSolverKernelCard();
+
+        var selected = _solverSelectedItem ?? _selectedItem;
         if (selected == null)
         {
-            if (LuminFeedback.EmptyState(
-                    "先在订单页选择物品",
-                    "在“工作台 → 订单”搜索并选择一个可制作物品，这里会显示离线求解预览。",
-                    FontAwesomeIcon.Brain,
-                    "去选择物品",
-                    "solver-empty",
-                    FontAwesomeIcon.Search))
-            {
-                ShowWorkspaceTab(WorkspaceOrders);
-            }
-
+            LuminFeedback.EmptyState(
+                "搜索一个可制作物品",
+                "在上方输入物品名或 ItemId 即可直接离线模拟；也可在“工作台 → 订单”先选物品。",
+                FontAwesomeIcon.Brain);
             return;
         }
 
-        var craft = BuildPreviewCraft(selected);
+        DrawSolverConsumables(GetUiGameState());
+        var craft = BuildPreviewCraft(selected, usePreferredRecipe: _solverSelectedItem is null);
         if (craft == null)
         {
             LuminFeedback.Banner("solver-context", LuminTone.Warn, "无法构建求解上下文：配方数据未就绪、物品不可制作或角色属性不可用。");
             return;
+        }
+
+        if (_runNotebookPreview)
+        {
+            _runNotebookPreview = false;
+            StartSolverPreview(craft);
+        }
+        if (_previewCraft != null && _previewCraft != craft)
+        {
+            Interlocked.Increment(ref _solveGeneration);
+            _solveCts?.Cancel();
+            _solverRunning = false;
+            _solverResult = null;
+            _previewCraft = null;
+            _solverMacroText = string.Empty;
+            _solverMacroOrigin = null;
+            _solverMacroStatus = string.Empty;
+        }
+        if (_solverResult is { } ready && !ReferenceEquals(ready, _displayedPreview))
+        {
+            _displayedPreview = ready;
+            if (ready.Status == SolverStatus.Solved)
+                GenerateSolverMacro(craft);
+            else
+                _solverMacroStatus = "未得到完整固定路线，无法生成宏。";
         }
 
         using (LuminLayout.Card("solver-settings"))
@@ -68,14 +136,25 @@ public sealed partial class MainWindow
                 LuminTheme.TextMuted,
                 $"Lv.{craft.CraftLevel}  耐久 {craft.CraftDurability}  进度 {craft.CraftProgress}  品质 {craft.CraftQualityMax}  ·  "
                 + $"作业精度 {craft.StatCraftsmanship}  加工精度 {craft.StatControl}  CP {craft.StatCP}  ·  "
-                + (craft.IsExpert ? "专家配方" : "普通配方"));
+                + (craft.IsExpert ? "专家配方" : "普通配方") + (craft.HasEnhancedGoodCondition ? " · 高品质倍率 1.75（主手特效）" : " · 高品质倍率 1.50"));
             LuminLayout.Gap(LuminTheme.SpaceXs);
 
             var width = LuminLayout.FormRow("目标", 96f);
             ImGui.SetNextItemWidth(MathF.Min(width, LuminTheme.S(280)));
             var goal = (SolverGoalKind)_solveGoalKind;
             if (EnumCombo("##solveGoal", ref goal, SolverGoals, UiText.SolverGoalKind))
+            {
                 _solveGoalKind = (int)goal;
+                _previewCraft = null;
+                Interlocked.Increment(ref _solveGeneration);
+                _solveCts?.Cancel();
+                _solverRunning = false;
+                _solverResult = null;
+                _solverMacroText = _solverMacroStatus = string.Empty;
+                _solverMacroOrigin = null;
+            }
+            if (goal == SolverGoalKind.CompleteOnly && (craft.CanHq || craft.IsCollectable))
+                LuminWidgets.Caption("仅完成进度允许生成不增加品质的宏。");
 
             width = LuminLayout.FormRow("风险配置", 96f);
             ImGui.SetNextItemWidth(MathF.Min(width, LuminTheme.S(280)));
@@ -128,7 +207,79 @@ public sealed partial class MainWindow
             LuminLayout.Gap(LuminTheme.SpaceXs);
             DrawSolverResult();
         }
+
+        LuminLayout.Gap(LuminTheme.SpaceS);
+
+        DrawSolverMacroPanel(craft);
     }
+
+    private void DrawSolverConsumables(GameState state)
+    {
+        using var card = LuminLayout.Card("solver-consumables");
+        LuminLayout.CardTitle("属性加成（食物 / 药酒）", FontAwesomeIcon.Utensils,
+            "离线模拟可指定食物与药酒拓展三维属性；按无增益基础属性计算，不会与当前已生效增益重复叠加");
+        LuminLayout.Gap(LuminTheme.SpaceXs);
+
+        var use = _solverUseConsumables;
+        if (LuminWidgets.Switch("启用食物/药酒模拟加成", "关闭时沿用当前角色面板属性。", ref use))
+            _solverUseConsumables = use;
+
+        RefreshConsumablePickerItems();
+        var catalog = _host.CraftingConsumableCatalog;
+        using (LuminScope.Disabled(!_solverUseConsumables || catalog is null))
+        {
+            DrawConsumableChoice("食物", "solver-food", _solverFood, _foodPickerItems, ref _solverFoodSearch, save: false);
+            DrawConsumableChoice("药酒", "solver-medicine", _solverMedicine, _medicinePickerItems, ref _solverMedicineSearch, save: false);
+            LuminLayout.Gap(LuminTheme.SpaceXs);
+            if (LuminButtons.Button("solver-consumables-from-settings", "应用设置页选择", null, LuminButtonKind.Ghost,
+                    tooltip: "把 设置 › 制作 的食物/药酒偏好复制到本次模拟。"))
+            {
+                _solverFood = ClonePreference(_configuration.CraftFood);
+                _solverMedicine = ClonePreference(_configuration.CraftMedicine);
+            }
+        }
+
+        if (_solverUseConsumables && catalog is null)
+        {
+            LuminLayout.Gap(LuminTheme.SpaceXs);
+            LuminWidgets.TextWrapped(LuminTheme.TextMuted, "食物/药酒目录加载中…");
+        }
+
+        _solverBoost = _solverUseConsumables
+            ? SolverConsumableResolver.Resolve(state, catalog, _solverFood, _solverMedicine)
+            : null;
+
+        var current = new PlayerCraftingStats(state.Craftsmanship, state.Control, state.MaxCraftingPoints);
+        var shownBase = _solverBoost is { IsEmpty: false } ? _solverBoost.BaseStats : current;
+        var effective = _solverBoost?.EffectiveStats ?? current;
+        LuminLayout.Gap(LuminTheme.SpaceXs);
+        LuminWidgets.TextWrapped(
+            LuminTheme.TextMuted,
+            $"作业精度 {shownBase.Craftsmanship} → {effective.Craftsmanship}  ·  "
+            + $"加工精度 {shownBase.Control} → {effective.Control}  ·  "
+            + $"CP {shownBase.CraftingPoints} → {effective.CraftingPoints}"
+            + (_solverBoost is { IsEmpty: false } boost ? $"  （{boost.Describe()}）" : string.Empty));
+        if (_solverUseConsumables && _solverBoost is { BaseStatsKnown: false })
+            LuminWidgets.TextWrapped(
+                LuminPalette.ToneText(LuminTone.Warn),
+                "当前游戏内的食物/药酒增益无法解析，未加成基础属性未知；模拟结果可能偏高。");
+    }
+
+    private static CraftingConsumablePreference ClonePreference(CraftingConsumablePreference source)
+        => new()
+        {
+            Mode = source.Mode,
+            ItemId = source.ItemId,
+            Quality = source.Quality,
+        };
+
+    private static SolverGoal PreviewGoal(CraftState craft, SolverGoalKind kind)
+        => new(kind, kind switch
+        {
+            SolverGoalKind.MaximizeHqQuality => craft.CraftQualityMax,
+            SolverGoalKind.MeetCollectableThreshold => craft.RequiredQuality,
+            _ => null,
+        });
 
     private void StartSolverPreview(CraftState craft)
     {
@@ -137,17 +288,19 @@ public sealed partial class MainWindow
         var cts = new CancellationTokenSource();
         _solveCts = cts;
         var generation = Interlocked.Increment(ref _solveGeneration);
+        _previewCraft = craft;
+        _displayedPreview = null;
+        _solverMacroText = string.Empty;
+        _solverMacroOrigin = null;
+        _solverMacroStatus = string.Empty;
         _solverRunning = true;
         _solverResult = null;
         _solveError = null;
+        _solverUsedBoost = _solverBoost is { IsEmpty: false } ? _solverBoost.Describe() : null;
         var goalKind = (SolverGoalKind)_solveGoalKind;
         var options = SolverOptions.ForUi() with
         {
-            Goal = new SolverGoal(goalKind, goalKind == SolverGoalKind.MaximizeHqQuality
-                ? craft.CraftQualityMax
-                : goalKind == SolverGoalKind.MeetCollectableThreshold
-                    ? craft.RequiredQuality
-                    : (int?)null),
+            Goal = PreviewGoal(craft, goalKind),
             RiskProfile = (RiskProfile)_solveRiskProfile,
             AllowStochastic = _solveAllowStochastic,
             MonteCarloRounds = _solveMonteCarloRounds,
@@ -162,7 +315,7 @@ public sealed partial class MainWindow
             var context = CraftContext.CreateDefault(craft);
             var simulator = new CraftSimulator(context);
             var result = await _solverRouter
-                .SolveAsync(
+                .SolveMacroAsync(
                     context,
                     simulator.CreateInitial(Math.Max(0, craft.InitialQuality)),
                     options,
@@ -171,6 +324,7 @@ public sealed partial class MainWindow
 
             if (generation != Interlocked.Read(ref _solveGeneration))
                 return;
+            cancellationToken.ThrowIfCancellationRequested();
             _solverResult = result;
             _solverRunning = false;
         }
@@ -190,39 +344,96 @@ public sealed partial class MainWindow
         }
     }
 
-    private CraftState? BuildPreviewCraft(ItemCatalogEntry selected)
+    private int DrawStartingQuality(CraftRecipe recipe)
+    {
+        if (_materialRecipe != recipe.RecipeId)
+        {
+            _materialRecipe = recipe.RecipeId;
+            _plannedHq.Clear();
+            _useBagHq = true;
+            _usingNotebookAmounts = false;
+            _solveGoalKind = (int)(recipe.CanHq || recipe.IsCollectable ? SolverGoalKind.MaximizeHqQuality
+                : recipe.RequiredQuality > 0 ? SolverGoalKind.MeetCollectableThreshold : SolverGoalKind.CompleteOnly);
+        }
+        if (recipe.MaterialQualityFactor <= 0 || recipe.IngredientQuality.Length == 0)
+            return 0;
+
+        EnsureInventorySnapshot();
+        using var card = LuminLayout.Card("solver-hq-materials");
+        LuminLayout.CardTitle("HQ 素材", FontAwesomeIcon.Box, "按一次制作计算，NQ 素材贡献 0 品质");
+        if (ImGui.Checkbox("按背包可用 HQ 数量计算（取消勾选可模拟配比）", ref _useBagHq))
+            _usingNotebookAmounts = false;
+        if (_usingNotebookAmounts)
+            LuminWidgets.Caption("取自右键模拟时制作笔记已分配的 HQ 数量。材料调整后请重新右键模拟。");
+        foreach (var ingredient in recipe.IngredientQuality)
+        {
+            if (!ingredient.CanBeHq || ingredient.ItemLevel <= 0 || ingredient.Quantity <= 0)
+                continue;
+            var id = ingredient.ItemId;
+            var stock = _inventorySnapshot?.GetItemCount(id).Hq ?? 0;
+            var count = _useBagHq ? Math.Min(stock, ingredient.Quantity) : _plannedHq.GetValueOrDefault(id);
+            var name = _itemCatalog.Find(id)?.Name ?? $"物品 #{id}";
+            if (!_useBagHq)
+            {
+                LuminLayout.FormRow(name, 150f);
+                if (LuminInputs.QuantityStepper($"hq-{id}", ref count, 0, ingredient.Quantity, 60f))
+                    _usingNotebookAmounts = false;
+            }
+            _plannedHq[id] = count;
+            var contribution = CraftStartingQualityCalculator.Calculate(recipe, item => item == id ? count : 0);
+            LuminWidgets.Caption($"{name}  HQ {count}/{ingredient.Quantity} · 背包 HQ {stock} · 单独贡献 {contribution}"
+                + (count > stock ? $" · 缺 HQ {count - stock}" : ""));
+        }
+        var start = CraftStartingQualityCalculator.Calculate(recipe, id => _plannedHq.GetValueOrDefault(id));
+        var maximum = CraftStartingQualityCalculator.Calculate(recipe, _ => int.MaxValue);
+        LuminLayout.KeyValue("起始品质", $"{start} / {recipe.CraftQualityMax} · 全 HQ 素材上限 {maximum} · 距满品质 {recipe.CraftQualityMax - start}");
+        return start;
+    }
+
+    private CraftState? BuildPreviewCraft(ItemCatalogEntry selected, bool usePreferredRecipe = true)
     {
         if (!_host.IsRecipeDataReady)
             return null;
 
-        var recipe = _newPreferredRecipeId.HasValue
+        var recipe = _notebookRecipeId is uint pinned ? _recipeProvider.GetRecipe(pinned)
+            : usePreferredRecipe && _newPreferredRecipeId.HasValue
             ? _recipeProvider.GetRecipe(_newPreferredRecipeId.Value)
             : null;
+        if (_notebookRecipeId.HasValue && recipe?.ItemResultId != selected.ItemId)
+            return null;
         recipe ??= _recipeProvider.FindRecipes(selected.ItemId).FirstOrDefault();
         if (recipe == null)
             return null;
 
+        var startingQuality = DrawStartingQuality(recipe);
         var state = GetUiGameState();
-        if (state.Craftsmanship <= 0 || state.Control <= 0 || state.MaxCraftingPoints <= 0)
+        var stats = _solverBoost?.EffectiveStats
+            ?? new PlayerCraftingStats(state.Craftsmanship, state.Control, state.MaxCraftingPoints);
+        if (stats.Craftsmanship <= 0 || stats.Control <= 0 || stats.CraftingPoints <= 0)
             return null;
 
-        return new CraftState
+        return CreateSolverCraft(recipe, state, stats, startingQuality, live: _notebookRecipeId.HasValue);
+    }
+
+    internal static CraftState CreateSolverCraft(CraftRecipe recipe, GameState state, PlayerCraftingStats stats,
+        int startingQuality, bool live)
+        => new()
         {
-            ItemId = selected.ItemId,
+            ItemId = recipe.ItemResultId,
             RecipeId = recipe.RecipeId,
             ClassJobId = recipe.ClassJobId,
-            StatCraftsmanship = state.Craftsmanship,
-            StatControl = state.Control,
-            StatCP = state.MaxCraftingPoints,
+            StatCraftsmanship = stats.Craftsmanship,
+            StatControl = stats.Control,
+            StatCP = stats.CraftingPoints,
             StatLevel = state.CurrentLevel,
-            // Manipulation is a level-65 trait; the specialist flag is not exposed by the
-            // current client, so the preview assumes non-specialist (fail-closed).
-            UnlockedManipulation = state.CurrentLevel >= 65,
-            Specialist = false,
+            UnlockedManipulation = live ? state.UnlockedManipulation : state.CurrentLevel >= 65,
+            Specialist = live && state.Specialist,
+            HasEnhancedGoodCondition = state.CurrentClassJobId == recipe.ClassJobId && state.HasEnhancedGoodCondition,
             CraftLevel = recipe.CraftLevel,
             CraftDurability = recipe.CraftDurability,
             CraftProgress = recipe.CraftProgress,
             CraftQualityMax = recipe.CraftQualityMax,
+            InitialQuality = startingQuality,
             CraftProgressDivider = Math.Max(1, recipe.CraftProgressDivider),
             CraftProgressModifier = recipe.CraftProgressModifier > 0 ? recipe.CraftProgressModifier : 100,
             CraftQualityDivider = Math.Max(1, recipe.CraftQualityDivider),
@@ -231,9 +442,22 @@ public sealed partial class MainWindow
             RequireHq = false,
             IsExpert = recipe.IsExpert,
             ConditionFlags = recipe.ConditionFlags,
-            IsCollectable = false,
+            IsCollectable = recipe.IsCollectable,
             RequiredQuality = recipe.RequiredQuality,
         };
+
+    private static void DrawMacroGauge(string label, int value, int maximum, Vector4 color)
+    {
+        var ratio = maximum > 0 ? Math.Clamp((float)value / maximum, 0f, 1f) : 0f;
+        ImGui.PushStyleColor(ImGuiCol.PlotHistogram, color);
+        try
+        {
+            ImGui.ProgressBar(ratio, new Vector2(-1, 0), $"{label}  {value} / {maximum}  ({ratio:P1})");
+        }
+        finally
+        {
+            ImGui.PopStyleColor();
+        }
     }
 
     private void DrawSolverResult()
@@ -254,6 +478,11 @@ public sealed partial class MainWindow
         LuminFeedback.Chip(UiText.SolverStatus(result.Status), tone);
         ImGui.SameLine(0, LuminTheme.S(8));
         ImGui.TextColored(LuminTheme.TextMuted, $"算法 {result.Trace.Algorithm} · 规则 {result.Trace.RuleVersion}");
+        if (!string.IsNullOrWhiteSpace(_solverUsedBoost))
+            LuminLayout.KeyValue("模拟加成", _solverUsedBoost);
+        if (result.NominalQualityUpperBound is int bound && _previewCraft is { } limited)
+            LuminWidgets.TextWrapped(LuminTheme.TextSecondary,
+                $"普通状态品质理论上界 {bound} / {limited.CraftQualityMax}，至少还差 {limited.CraftQualityMax - bound}。");
         if (!string.IsNullOrWhiteSpace(result.Reason))
             LuminWidgets.TextWrapped(LuminTheme.TextSecondary, result.Reason);
 
@@ -272,16 +501,34 @@ public sealed partial class MainWindow
         }
 
         LuminLayout.Gap(LuminTheme.SpaceXs);
-        var metrics = result.Metrics;
-        LuminFeedback.StatTiles("solver-metrics",
-        [
-            new LuminStat("完成率", $"{metrics.CompletionProbability:0.0%}", metrics.CompletionProbability >= 0.999 ? LuminTone.Good : LuminTone.Warn),
-            new LuminStat("HQ 概率", $"{metrics.HqProbability:0.0%}"),
-            new LuminStat("收藏品达标", $"{metrics.ThresholdProbability:0.0%}"),
-            new LuminStat("期望品质", $"{metrics.ExpectedQuality:0}"),
-            new LuminStat("预计步骤", $"{metrics.ExpectedSteps:0.0}"),
-            new LuminStat("剩余 CP / 耐久", $"{metrics.ExpectedRemainingCp} / {metrics.ExpectedRemainingDurability}"),
-        ], 120f);
+        if (result.Status == SolverStatus.Solved)
+        {
+            if (result.ReplayedProgress is int progress && result.ReplayedQuality is int quality && _previewCraft is { } preview)
+            {
+                LuminLayout.KeyValue("固定宏 · 普通状态回放", $"初始品质 {preview.InitialQuality} · 加工增加 {quality - preview.InitialQuality} · "
+                    + (quality >= preview.CraftQualityMax ? "已满品质" : $"距满品质 {preview.CraftQualityMax - quality}"));
+                DrawMacroGauge("进度", progress, preview.CraftProgress, new Vector4(0.18f, 0.66f, 0.49f, 1f));
+                DrawMacroGauge("品质", quality, preview.CraftQualityMax, new Vector4(0.22f, 0.52f, 0.84f, 1f));
+            }
+            LuminWidgets.Caption("这里显示固定宏回放。实时制作会随球色和剩余资源重新选动作，最终品质可能不同。");
+            var metrics = result.Metrics;
+            var mcReport = result.MonteCarlo;
+            var completion = mcReport?.CompletionRate ?? metrics.CompletionProbability;
+            LuminFeedback.StatTiles("solver-metrics",
+            [
+                new LuminStat(mcReport == null ? "预计完成率" : "模拟完成率", $"{completion:0.0%}", completion >= 0.999 ? LuminTone.Good : LuminTone.Warn),
+                new LuminStat("模拟满品质率", mcReport == null ? "—" : $"{mcReport.HqRate:0.0%}"),
+                new LuminStat("品质目标达标", (SolverGoalKind)_solveGoalKind is SolverGoalKind.CompleteOnly or SolverGoalKind.MaximizeExpectedQuality
+                    ? "—" : $"{mcReport?.ThresholdRate ?? metrics.ThresholdProbability:0.0%}"),
+                new LuminStat("期望品质", $"{mcReport?.AvgQuality ?? metrics.ExpectedQuality:0}"),
+                new LuminStat("宏步骤", result.PrimaryPlan.Count.ToString()),
+                new LuminStat("剩余 CP / 耐久", $"{metrics.ExpectedRemainingCp} / {metrics.ExpectedRemainingDurability}"),
+            ], 120f);
+        }
+        else
+        {
+            LuminWidgets.Caption("没有完整宏路线，无法计算宏完成率及步数。");
+        }
 
         if (result.Explanation != null)
         {
@@ -310,14 +557,14 @@ public sealed partial class MainWindow
             ImGui.EndChild();
         }
 
-        if (result.MonteCarlo != null)
+        if (result.Status == SolverStatus.Solved && result.MonteCarlo != null)
         {
             var mc = result.MonteCarlo;
             LuminLayout.Gap(LuminTheme.SpaceXs);
             ImGui.TextColored(LuminTheme.TextPrimary, $"蒙特卡洛校验（{mc.Rounds} 轮，seed 固定）");
             LuminWidgets.TextWrapped(
                 LuminTheme.TextSecondary,
-                $"完成率 {mc.CompletionRate:0.0%} · 收藏品达标 {mc.ThresholdRate:0.0%} · HQ {mc.HqRate:0.0%} · "
+                $"完成率 {mc.CompletionRate:0.0%} · 品质目标达标 {mc.ThresholdRate:0.0%} · 满品质 {mc.HqRate:0.0%} · "
                 + $"平均品质 {mc.AvgQuality:0} · p50 {mc.P50Quality:0} · 平均步骤 {mc.AvgSteps:0.0}");
             LuminWidgets.TextWrapped(
                 LuminPalette.ToneText(mc.Flagged ? LuminTone.Bad : LuminTone.Good),

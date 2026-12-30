@@ -168,6 +168,10 @@ internal interface IRuriUiHost
     List<LocalPreset> Presets { get; set; }
     void SavePresets();
 
+    // ---- Solver macro cache ----
+    IReadOnlyList<SolverMacroEntry> LoadSolverMacros() => Array.Empty<SolverMacroEntry>();
+    void SaveSolverMacros(IReadOnlyList<SolverMacroEntry> macros) { }
+
     // ---- Delivery ----
     IPlayerDeliveryService PlayerDeliveryService { get; }
     IRetainerListingService RetainerListingService { get; }

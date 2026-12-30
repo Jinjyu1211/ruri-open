@@ -176,6 +176,7 @@ public sealed class ExactCraftSearchSolver : IDynamicCraftSolver
                     + "under the nominal condition path (durability priced at its cheapest CP rate)";
             return SolverResult.Infeasible(reason, summary, AlgorithmName) with
             {
+                NominalQualityUpperBound = ub < 0 ? null : Math.Max(ub, state.Quality),
                 Trace = Trace(summary, run, clock, reason),
             };
         }

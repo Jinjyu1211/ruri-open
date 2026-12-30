@@ -264,7 +264,7 @@ public sealed class ExactCraftSearchSolverTests
         var context = CraftContext.CreateDefault(fixture.Craft);
         var simulator = new CraftSimulator(context);
         var state = simulator.CreateInitial(fixture.StartQuality);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         var goal = SolverGoal.FromCraft(fixture.Craft);
 
         var preflight = router.Solve(context, state, NodeBounded(goal));

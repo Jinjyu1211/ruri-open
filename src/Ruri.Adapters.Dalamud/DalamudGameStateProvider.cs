@@ -70,6 +70,7 @@ public sealed class DalamudGameStateProvider : IGameStateProvider
         if (playerDataAvailable)
             LogSpecialistUnavailableOnce();
         var buffsResolved = TryReadCraftingBuffs(playerDataAvailable, out var craftingBonuses);
+        var durability = GetMinimumEquippedDurabilityPercent(out var mainHand);
 
         return new GameState
         {
@@ -98,7 +99,8 @@ public sealed class DalamudGameStateProvider : IGameStateProvider
             TerritoryId = _clientState.TerritoryType,
             TerritoryName = GetTerritoryName(_clientState.TerritoryType),
             FreeInventorySlots = inventory.IsAvailable ? inventory.EmptySlots : -1,
-            GearDurabilityPercent = GetMinimumEquippedDurabilityPercent(),
+            GearDurabilityPercent = durability,
+            HasEnhancedGoodCondition = playerDataAvailable && HasEnhancedGood(mainHand),
             IsGathering = _condition[ConditionFlag.Gathering],
             IsOccupied = OccupiedConditions.IsAny(_condition),
             OccupiedDetail = OccupiedConditions.Describe(_condition),
@@ -176,8 +178,16 @@ public sealed class DalamudGameStateProvider : IGameStateProvider
         }
     }
 
-    private unsafe int GetMinimumEquippedDurabilityPercent()
+    private readonly MainHandEffect _mainHandEffect = new();
+
+    private bool HasEnhancedGood(uint tool) => _mainHandEffect.Resolve(tool, ReadToolDescription);
+
+    private string? ReadToolDescription(uint tool) =>
+        _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>()?.GetRowOrDefault(tool)?.Description.ToString();
+
+    private unsafe int GetMinimumEquippedDurabilityPercent(out uint mainHand)
     {
+        mainHand = 0;
         try
         {
             var manager = InventoryManager.Instance();
@@ -195,6 +205,8 @@ public sealed class DalamudGameStateProvider : IGameStateProvider
                 if (item == null || item->ItemId == 0)
                     continue;
 
+                if (slotIndex == 0)
+                    mainHand = item->ItemId;
                 found = true;
                 minimum = Math.Min(minimum, item->Condition);
             }

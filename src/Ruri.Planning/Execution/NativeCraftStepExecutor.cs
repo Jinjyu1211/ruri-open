@@ -277,7 +277,8 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
         }
 
         int? collectableTierCap = null;
-        var qualityTargets = _options.QualityTargets?.Invoke(step) ?? [];
+        var requestedTargets = _options.QualityTargets?.Invoke(step) ?? [];
+        var qualityTargets = WithCompletionFallbacks(requestedTargets, recipe.RequiredQuality);
         var firstQualityTarget = 0;
         var outputSpent = 0;
         for (var craftIndex = 0; craftIndex < step.Quantity; craftIndex++)
@@ -344,6 +345,8 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
             if (!HasCraftingStats(gameState))
                 gameState = await WaitForCraftingStatsAsync(cancellationToken).ConfigureAwait(false);
             var craft = BuildCraftState(step, recipe, gameState);
+            if (requestedTargets.Count > 0)
+                craft = craft with { LiveQualityTarget = Math.Clamp(requestedTargets[0], 0, craft.CraftQualityMax) };
             if (craft.StatCraftsmanship <= 0 || craft.StatControl <= 0 || craft.StatCP <= 0)
             {
                 return PlanStepExecutionResult.Rejected(MissingStatsReason(gameState));
@@ -363,7 +366,7 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
             var collectableTiers = CollectableTargetPolicy.Tiers(recipe, step.Collectable);
             if (_preflightEvaluator is not null)
             {
-                var startingQuality = craft.RequireHq || craft.IsCollectable || craft.RequiredQuality > 0
+                var startingQuality = qualityTargets.Count > 0 || craft.RequireHq || craft.IsCollectable || craft.RequiredQuality > 0
                     ? CraftStartingQualityCalculator.Calculate(recipe, craftBaseline) : 0;
                 if (collectableTiers.Count > 0)
                 {
@@ -408,7 +411,7 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
 
                     craft = acceptedCraft;
                 }
-                else if (await SelectQualityTargetAsync(recipe, craft, craftBaseline, qualityTargets, firstQualityTarget, cancellationToken)
+                else if (await SelectQualityTargetAsync(recipe, craft, craftBaseline, qualityTargets, requestedTargets.Count, firstQualityTarget, cancellationToken)
                              .ConfigureAwait(false) is { } aimed)
                 {
                     craft = aimed.Craft;
@@ -417,8 +420,12 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
                 }
                 else
                 {
-                    // Not proven with these materials: later crafts of the step do not search again.
-                    firstQualityTarget = qualityTargets.Count;
+                    // A failed search is not proof that later items cannot earn quality.
+                    if (qualityTargets.Count > 0)
+                    {
+                        firstQualityTarget = 0;
+                        _logger?.Warning($"[NativeCraft] 配方 {recipe.RecipeId} 未验证到提高品质的完工路线，本件优先保进度，下件重新预检。");
+                    }
                     var preflight = await _preflightEvaluator.EvaluateAsync(
                         craft,
                         startingQuality,
@@ -483,6 +490,19 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
                 }
 
                 await DelayAsync(_options.SessionStartDelay, cancellationToken).ConfigureAwait(false);
+                // Food and medicine can take effect after preflight. Keep the selected
+                // quality goal, but verify the opened synthesis against current attributes.
+                var liveStats = _gameStateProvider.GetState();
+                if (liveStats.CurrentClassJobId == craft.ClassJobId && HasCraftingStats(liveStats))
+                {
+                    craft = craft with
+                    {
+                        StatCraftsmanship = liveStats.Craftsmanship,
+                        StatControl = liveStats.Control,
+                        StatCP = liveStats.MaxCraftingPoints,
+                        HasEnhancedGoodCondition = liveStats.HasEnhancedGoodCondition,
+                    };
+                }
                 var result = await _sessionRunner.ExecuteAsync(
                     craft,
                     _actionExecutor,
@@ -611,25 +631,43 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
            || (result.Result == CraftResult.Cancelled && result.ErrorMessage?.Contains("求解失败", StringComparison.Ordinal) == true);
 
     /// <summary>The first quality target (from <paramref name="first"/> on) the preflight proves, or null.</summary>
+    // Only mission orders opt in. Keep the chosen rating tiers first, then try
+    // attainable quality below the lowest tier before sacrificing all further gains.
+    private static IReadOnlyList<int> WithCompletionFallbacks(IReadOnlyList<int> targets, int minimum)
+    {
+        if (targets.Count == 0 || targets[^1] <= minimum)
+            return targets;
+        var expanded = targets.ToList();
+        foreach (var percent in new[] { 90, 80, 65, 45, 25, 10 })
+        {
+            var quality = minimum + (int)((targets[^1] - minimum) * (long)percent / 100);
+            if (quality > minimum && quality < expanded[^1])
+                expanded.Add(quality);
+        }
+        return expanded;
+    }
+
     private async Task<(CraftState Craft, int Index, string Detail)?> SelectQualityTargetAsync(
         CraftRecipe recipe,
         CraftState craft,
         InventorySnapshot materials,
         IReadOnlyList<int> targets,
+        int requestedCount,
         int first,
         CancellationToken cancellationToken)
     {
         if (_preflightEvaluator is null)
             return null;
+        var initial = CraftStartingQualityCalculator.Calculate(recipe, materials);
         for (var index = first; index < targets.Count; index++)
         {
             if (targets[index] <= craft.RequiredQuality)
                 continue;
             var candidate = craft with { RequiredQuality = Math.Min(targets[index], craft.CraftQualityMax) };
-            var evaluation = await _preflightEvaluator.EvaluateAsync(
-                candidate,
-                CraftStartingQualityCalculator.Calculate(recipe, materials),
-                cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var evaluation = index < requestedCount
+                ? await _preflightEvaluator.EvaluateAsync(candidate, initial, cancellationToken).ConfigureAwait(false)
+                : await _preflightEvaluator.EvaluateFeasibilityAsync(candidate, initial, cancellationToken).ConfigureAwait(false);
             if (evaluation.Success)
                 return (candidate, index, evaluation.Detail);
         }
@@ -652,7 +690,7 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
         var materials = _inventoryProvider.GetSnapshot();
         if (craft.StatCraftsmanship <= 0 || craft.StatControl <= 0 || craft.StatCP <= 0 || !materials.IsAvailable)
             return null;
-        if (await SelectQualityTargetAsync(recipe, craft, materials, targets, 0, cancellationToken).ConfigureAwait(false) is { } proven)
+        if (await SelectQualityTargetAsync(recipe, craft, materials, WithCompletionFallbacks(targets, craft.RequiredQuality), targets.Count, 0, cancellationToken).ConfigureAwait(false) is { } proven)
             return proven.Craft.RequiredQuality;
         var plain = await _preflightEvaluator.EvaluateAsync(craft, 0, cancellationToken).ConfigureAwait(false);
         return plain.Success ? 0 : -1;
@@ -880,6 +918,7 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
             StatLevel = gameState.CurrentLevel,
             UnlockedManipulation = gameState.UnlockedManipulation,
             Specialist = gameState.Specialist,
+            HasEnhancedGoodCondition = gameState.CurrentClassJobId == recipe.ClassJobId && gameState.HasEnhancedGoodCondition,
             CraftLevel = recipe.CraftLevel,
             CraftDurability = recipe.CraftDurability,
             CraftProgress = recipe.CraftProgress,

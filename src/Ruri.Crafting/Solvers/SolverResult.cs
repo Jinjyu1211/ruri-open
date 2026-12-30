@@ -146,9 +146,16 @@ public sealed record MonteCarloReport
     public bool Flagged { get; init; }
 }
 
+public readonly record struct LiveActionEstimate(CraftAction Action, double Chance, double Seconds);
+
 /// <summary>Full solver output: next action, primary plan, policy tree, metrics, trace, validation.</summary>
 public sealed record SolverResult
 {
+    public int? NominalQualityUpperBound { get; init; }
+    public int? LiveGoalQuality { get; init; }
+    public IReadOnlyList<LiveActionEstimate> LiveChoices { get; init; } = [];
+    public int? ReplayedProgress { get; init; }
+    public int? ReplayedQuality { get; init; }
     public required SolverStatus Status { get; init; }
 
     /// <summary>The single next action for the current snapshot; None when unsafe/unsupported.</summary>

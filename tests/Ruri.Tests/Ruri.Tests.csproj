@@ -82,6 +82,8 @@
              Link="Adapters\Quests\RuriQuestWork.cs" />
     <Compile Include="..\..\src\Ruri.Adapters.Dalamud\CraftSessionStartPolicy.cs"
              Link="Adapters\CraftSessionStartPolicy.cs" />
+    <Compile Include="..\..\src\Ruri.Adapters.Dalamud\MainHandEffect.cs"
+             Link="Adapters\MainHandEffect.cs" />
     <Compile Include="..\..\src\Ruri.Adapters.Dalamud\BuiltInGatheringAdapter.cs"
              Link="Adapters\BuiltInGatheringAdapter.cs" />
     <Compile Include="..\..\src\Ruri.Adapters.Dalamud\IGatheringUiCloser.cs"

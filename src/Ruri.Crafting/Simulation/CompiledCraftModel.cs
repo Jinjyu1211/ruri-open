@@ -164,7 +164,7 @@ internal sealed class CompiledCraftModel
         var actions = new List<CompiledAction>();
         foreach (var action in Enum.GetValues<CraftAction>())
         {
-            if (action is CraftAction.None or CraftAction.Groundwork2)
+            if (action is CraftAction.None or CraftAction.Groundwork2 or CraftAction.SteadyHand or CraftAction.MaterialMiracle)
                 continue; // Groundwork2 is the same client action as Groundwork.
             if (!ruleset.TryGet(action, out var definition))
                 continue;

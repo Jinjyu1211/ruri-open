@@ -113,7 +113,7 @@ public sealed class CraftSimulator
     public IReadOnlyList<CraftAction> GetLegalActions(StepState step, bool includeStochastic)
     {
         var actions = new List<CraftAction>();
-        foreach (var action in includeStochastic ? _allCandidates : _deterministicCandidates)
+        foreach (var action in includeStochastic || step.SteadyHandSteps > 0 ? _allCandidates : _deterministicCandidates)
         {
             if (CheckLegality(step, action) != Illegality.None)
                 continue;
@@ -146,7 +146,7 @@ public sealed class CraftSimulator
         }
         if (!_ruleset.TryGet(action, out var definition))
             return CraftTransition.Unsupported(step, $"Action {action} is not defined in ruleset {_ruleset.Version.Display}");
-        if (definition.IsStochastic)
+        if (definition.IsStochastic && step.SteadyHandSteps <= 0)
             return CraftTransition.Unsupported(step, $"Action {action} is stochastic; use EnumerateOutcomes");
 
         var legality = CheckLegality(step, action);
@@ -166,7 +166,7 @@ public sealed class CraftSimulator
     internal bool TryApplyDeterministic(StepState step, CraftAction action, out StepState next)
     {
         if (!_ruleset.TryGet(action, out var definition)
-            || definition.IsStochastic
+            || (definition.IsStochastic && step.SteadyHandSteps <= 0)
             || CheckLegality(step, action) != Illegality.None)
         {
             next = step;
@@ -215,6 +215,12 @@ public sealed class CraftSimulator
         {
             conditionRow = [(step.Condition, 1d)];
         }
+        else if (action == CraftAction.MaterialMiracle || step.MaterialMiracleMs > AnimationDurationMs(action))
+        {
+            conditionRow = [(CraftCondition.Good, 1d/6), (CraftCondition.Centered, 1d/6),
+                (CraftCondition.Sturdy, 1d/6), (CraftCondition.Pliant, 1d/6),
+                (CraftCondition.Malleable, 1d/6), (CraftCondition.Primed, 1d/6)];
+        }
         else
         {
             conditionRow = _ruleset.ConditionTransitions.EnumerateNextConditions(step.Condition);
@@ -232,7 +238,7 @@ public sealed class CraftSimulator
         var outcomes = new List<TransitionOutcome>();
         var successRate = definition.SuccessRateAtLevel(_craft.StatLevel)
             + _ruleset.ConditionEffects.SuccessRateBonus(step.Condition);
-        var successProbability = Math.Clamp(successRate, 0d, 1d);
+        var successProbability = step.SteadyHandSteps > 0 ? 1d : Math.Clamp(successRate, 0d, 1d);
         var failureProbability = 1d - successProbability;
         var failureNote = failureProbability > 0d ? $"Success rate {successProbability:0.###}" : null;
 
@@ -323,6 +329,9 @@ public sealed class CraftSimulator
         {
             return Illegality.NotSendable;
         }
+        if (action == CraftAction.SteadyHand && (step.SteadyHandLeft <= 0 || step.SteadyHandSteps > 0)
+            || action == CraftAction.MaterialMiracle && (step.MaterialMiracleLeft <= 0 || step.MaterialMiracleMs > 0))
+            return Illegality.NoRemainingUses;
         if (_craft.StatLevel < definition.MinimumLevel)
             return Illegality.LevelTooLow;
         if (definition.DisallowExpertRecipe && _craft.IsExpert)
@@ -699,6 +708,11 @@ public sealed class CraftSimulator
             GreatStridesSteps = greatStrides,
             FinalAppraisalSteps = finalAppraisal,
             MuscleMemorySteps = muscleMemory,
+            SteadyHandSteps = action == CraftAction.SteadyHand ? NewDuration(step, 3)
+                : Math.Max(0, step.SteadyHandSteps - (consumesStep ? 1 : 0)),
+            SteadyHandLeft = step.SteadyHandLeft - (action == CraftAction.SteadyHand ? 1 : 0),
+            MaterialMiracleLeft = step.MaterialMiracleLeft - (action == CraftAction.MaterialMiracle ? 1 : 0),
+            MaterialMiracleMs = action == CraftAction.MaterialMiracle ? 45000 : Math.Max(0, step.MaterialMiracleMs - AnimationDurationMs(action)),
             ExpedienceSteps = expedience,
         };
     }
@@ -739,6 +753,9 @@ public sealed class CraftSimulator
             ComboPrevious.StandardTouchOrObserve => previous is CraftAction.StandardTouch or CraftAction.Observe,
             _ => false,
         };
+
+    private static int AnimationDurationMs(CraftAction action)
+        => CraftActionPacing.IsLengthyAnimation(action) ? 2500 : 1250;
 
     private int NewDuration(StepState step, int baseDuration)
         => baseDuration + BuffExtension(step.Condition);

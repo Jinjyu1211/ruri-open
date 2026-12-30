@@ -161,6 +161,8 @@ public sealed partial class RuriPlugin : IDalamudPlugin
     public RuriPlugin(
         IDalamudPluginInterface pluginInterface,
         ICommandManager commandManager,
+        IContextMenu recipeMenus,
+        IChatGui recipeChat,
         IPluginLog log,
         IClientState clientState,
         IObjectTable objectTable,
@@ -180,6 +182,8 @@ public sealed partial class RuriPlugin : IDalamudPlugin
     {
         _pluginInterface = pluginInterface;
         _commandManager = commandManager;
+        _recipeMenus = recipeMenus;
+        _recipeChat = recipeChat;
         _log = log;
 
         // A static field cannot guard across hot-reloads (each reload gets a fresh
@@ -693,6 +697,8 @@ public sealed partial class RuriPlugin : IDalamudPlugin
             {
                 HelpMessage = "琉璃的宝石自动化插件。\n" +
                                "/ruri → 打开主窗口。\n" +
+                               "/ruri simulate → 模拟制作笔记选中配方。\n" +
+                               "/ruri takeover → 接管当前这一件制作。\n" +
                                "/ruri dryrun <json> → 仅模拟订单流程。\n" +
                                "/ruri run <json> → 执行原生混合订单流程。\n" +
                                "/ruri craft <json> → run 的别名。\n" +
@@ -719,10 +725,12 @@ public sealed partial class RuriPlugin : IDalamudPlugin
             configUiRegistered = true;
             _pluginInterface.ActivePluginsChanged += OnActivePluginsChanged;
 
+            _recipeMenus.OnMenuOpened += OnRecipeMenu;
             _log.Information("琉璃的宝石 loaded.");
         }
         catch
         {
+            _recipeMenus.OnMenuOpened -= OnRecipeMenu;
             if (openUiRegistered)
                 _pluginInterface.UiBuilder.OpenMainUi -= OpenMainUi;
             if (configUiRegistered)
@@ -1525,6 +1533,18 @@ public sealed partial class RuriPlugin : IDalamudPlugin
         var verb = (separator < 0 ? argSpan : argSpan[..separator]).ToString().ToLowerInvariant();
         var payload = separator < 0 ? string.Empty : argSpan[(separator + 1)..].Trim().ToString();
 
+        if (verb == "simulate")
+        {
+            SimulateSelectedRecipe(_craftActionExecutor.ReadNotebookSelection(false).RecipeId);
+            return;
+        }
+
+        if (verb == "takeover")
+        {
+            TakeOverNotebookCraft(_craftStateObserver.GetCurrentState());
+            return;
+        }
+
         if (verb == "stop")
         {
             TriggerEmergencyStop("用户用 /ruri stop 停止");
@@ -2159,6 +2179,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
     public void Dispose()
     {
         _disposing = true;
+        _recipeMenus.OnMenuOpened -= OnRecipeMenu;
         // First release every background reader that is waiting for the framework thread:
         // Dispose itself runs on that thread, so those reads could only time out (5 s each)
         // and would hold the shutdown wait below for the full timeout.

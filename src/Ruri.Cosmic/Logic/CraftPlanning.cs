@@ -75,7 +75,7 @@ public static class CraftPlanner
             profile = rs.Profile.Clone();
         else
             profile = (recipe.IsExpert ? effective.ExpertCraft : effective.StandardCraft).Clone();
-        if (mode == RunMode.Leveling)
+        if (mode == RunMode.Leveling && profile.Strategy != CraftStrategy.MaximizeQuality)
             profile.Strategy = CraftStrategy.ProgressOnly;
         return profile;
     }

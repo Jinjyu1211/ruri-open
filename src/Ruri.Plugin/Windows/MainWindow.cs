@@ -292,6 +292,7 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         DisposeProfit();
         CancelStrategyEstimate();
+        StopLiveSolve();
         _solveCts?.Cancel();
         _solveCts?.Dispose();
         _solveCts = null;

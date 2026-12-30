@@ -23,6 +23,8 @@ public sealed partial class CraftProgressWindow
             saveConfig,
             static () => Adapters.Dalamud.CraftActionThrottle.AnimationLock)
     {
+        _takeOver = plugin.TakeOverNotebookCraft;
+        _busy = () => plugin.IsOperationRunning;
         LuminFonts.UseIconFont(static () => UiBuilder.IconFont);
     }
 }

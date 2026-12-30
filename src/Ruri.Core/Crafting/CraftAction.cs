@@ -68,4 +68,6 @@ public enum CraftAction
     // Other
     FinalAppraisal = 700,
     RemoveFinalAppraisal = 701,
+    SteadyHand = 800,
+    MaterialMiracle = 801,
 }

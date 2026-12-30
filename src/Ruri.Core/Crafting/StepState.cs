@@ -19,6 +19,10 @@ public sealed record StepState
     public bool TrainedPerfectionAvailable { get; init; }
     public bool HasTrainedPerfection { get; init; }
     public bool QuickInnovationAvailable { get; init; }
+    public int SteadyHandSteps { get; init; }
+    public int SteadyHandLeft { get; init; }
+    public int MaterialMiracleLeft { get; init; }
+    public int MaterialMiracleMs { get; init; }
     public int ExpedienceSteps { get; init; }
     public CraftAction PreviousAction { get; init; }
 

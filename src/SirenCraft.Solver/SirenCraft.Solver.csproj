@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <RootNamespace>SirenCraft.Solver</RootNamespace>
+    <NoWarn>CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SirenCraft.Core\SirenCraft.Core.csproj" />
+    <EmbeddedResource Include="Data\expert.net" LogicalName="SirenCraft.Solver.Data.expert.net" />
+  </ItemGroup>
+</Project>

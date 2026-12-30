@@ -136,9 +136,14 @@ public sealed class SolverCache
         builder.Append(craft.CanHq ? 1 : 0).Append('|');
         builder.Append(craft.IsCollectable ? 1 : 0).Append('|');
         builder.Append(craft.RequiredQuality).Append('|');
+        builder.Append(craft.LiveQualityTarget).Append('|');
         builder.Append(craft.IsExpert ? 1 : 0).Append('|');
         builder.Append(craft.ConditionFlags).Append('|');
 
+        builder.Append(state.SteadyHandSteps).Append('|');
+        builder.Append(state.SteadyHandLeft).Append('|');
+        builder.Append(state.MaterialMiracleLeft).Append('|');
+        builder.Append(state.MaterialMiracleMs).Append('|');
         builder.Append(stateKey.Index).Append('|');
         builder.Append(stateKey.Durability).Append('|');
         builder.Append(stateKey.Progress).Append('|');

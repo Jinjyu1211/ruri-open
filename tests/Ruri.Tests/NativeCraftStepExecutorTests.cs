@@ -47,6 +47,22 @@ public sealed class NativeCraftStepExecutorTests
     }
 
     [Fact]
+    public async Task QualityTargets_BelowLowestRatingStillUsesQualityForBothItems()
+    {
+        var fixture = new Fixture(qualityTargets: [85, 60, 50]);
+        fixture.Preflight.Decide = craft => craft.RequiredQuality > 43
+            ? CraftPreflightEvaluation.Rejected("unreachable")
+            : CraftPreflightEvaluation.Ready(0, craft.RequiredQuality, "ok");
+        fixture.Runner.OnSuccess = () => fixture.Inventory.Add(50, total: 1, hq: 0);
+
+        var result = await fixture.Executor.ExecuteAsync(fixture.Step with { Quantity = 2 });
+
+        Assert.Equal(PlanStepExecutionDisposition.Completed, result.Disposition);
+        Assert.Equal([40, 40], fixture.Runner.Crafts.Select(craft => craft.RequiredQuality));
+        Assert.All(fixture.Runner.Crafts, craft => Assert.Equal(85, craft.LiveQualityTarget));
+    }
+
+    [Fact]
     public async Task QualityTargets_NoneProvenFallsBackToCompletion()
     {
         var fixture = new Fixture(qualityTargets: [90, 70]);
@@ -59,7 +75,7 @@ public sealed class NativeCraftStepExecutorTests
 
         Assert.Equal(PlanStepExecutionDisposition.Completed, result.Disposition);
         Assert.All(fixture.Runner.Crafts, craft => Assert.Equal(0, craft.RequiredQuality));
-        Assert.Equal([90, 70, 0, 0], fixture.Preflight.RequiredQualities);
+        Assert.Equal([90, 70, 63, 56, 45, 31, 17, 7, 0, 90, 70, 63, 56, 45, 31, 17, 7, 0], fixture.Preflight.RequiredQualities);
     }
 
     [Fact]
@@ -74,7 +90,7 @@ public sealed class NativeCraftStepExecutorTests
         var result = await fixture.Executor.ExecuteAsync(fixture.Step);
 
         Assert.Equal(PlanStepExecutionDisposition.Completed, result.Disposition);
-        Assert.Equal([90, 70, 0], fixture.Runner.Crafts.Select(craft => craft.RequiredQuality));
+        Assert.Equal([90, 70, 63], fixture.Runner.Crafts.Select(craft => craft.RequiredQuality));
     }
 
     [Fact]
@@ -103,7 +119,7 @@ public sealed class NativeCraftStepExecutorTests
             ? CraftPreflightEvaluation.Rejected("no route")
             : CraftPreflightEvaluation.Ready(0, craft.RequiredQuality, "ok");
         Assert.Equal(70, await fixture.Executor.ProvenQualityAsync(fixture.Step, [90, 70, 50], default));
-        Assert.Equal(0, await fixture.Executor.ProvenQualityAsync(fixture.Step, [90], default));
+        Assert.Equal(58, await fixture.Executor.ProvenQualityAsync(fixture.Step, [90], default));
         fixture.Preflight.Decide = _ => CraftPreflightEvaluation.Rejected("no route");
         Assert.Equal(-1, await fixture.Executor.ProvenQualityAsync(fixture.Step, [90], default));
         fixture.GameState.State = fixture.GameState.State with { CurrentClassJobId = 14 };

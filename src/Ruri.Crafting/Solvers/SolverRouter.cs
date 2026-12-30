@@ -21,18 +21,157 @@ public sealed class SolverRouter
     private readonly StochasticExpectimaxSolver _expectimax = new();
     private readonly ExpertPolicySolver _expert = new();
     private readonly ExactCraftSearchSolver _exact = new();
+    private readonly SirenCraftCraftSolver _sirenCraft = new();
     private readonly SolverCache _cache;
     private readonly VerifiedCraftPlanCache _verifiedPlans = new();
 
-    public SolverRouter(SolverCache? cache = null)
+    public SolverRouter(SolverCache? cache = null, bool useSirenCraft = true)
     {
         _cache = cache ?? new SolverCache();
+        UseSirenCraft = useSirenCraft;
     }
+
+    /// <summary>Production kernel selection; disabled only by callers that pin the legacy algorithms.</summary>
+    public bool UseSirenCraft { get; }
 
     public SolverCache Cache => _cache;
 
+    /// <summary>Counts across all router-owned caches, including the SirenCraft advisor cache.</summary>
+    public int CacheCount => _cache.Count + _verifiedPlans.Count + SirenCraftCraftSolver.AdvisorCacheCount;
+
+    /// <summary>Drops every cached solution, continuation and advisor (used by the solver UI).</summary>
+    public void ClearCache()
+    {
+        _cache.Clear();
+        _verifiedPlans.Clear();
+        SirenCraftCraftSolver.ClearAdvisorCache();
+    }
+
     public SolverResult Solve(CraftContext context, StepState state, SolverOptions options)
         => SolveInternal(context, state, options, CancellationToken.None);
+
+    public async Task<SolverResult> SolveMacroAsync(CraftContext context, StepState state,
+        SolverOptions options, CancellationToken cancellationToken)
+    {
+        var result = await SolveAsync(context, state, options, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        var goal = NormalizeGoal(options.Goal, context.Craft);
+
+        var maximize = goal.Kind is SolverGoalKind.MaximizeHqQuality or SolverGoalKind.MaximizeExpectedQuality;
+        var simulator = new CraftSimulator(context);
+        var fixedRouter = new SolverRouter(useSirenCraft: false);
+        var fixedOptions = SolverOptions.ForDryRun() with { Goal = goal, Seed = options.Seed };
+        SolverResult? best = null;
+        StepState? final = null;
+        int? upperBound = result.NominalQualityUpperBound;
+
+        // Score the commands the client will receive, including action aliases.
+        void Consider(SolverResult candidate)
+        {
+            if (candidate.Status is not (SolverStatus.Solved or SolverStatus.Partial or SolverStatus.TimedOut)
+                || candidate.PrimaryPlan.Count == 0)
+                return;
+            var plan = SirenCraftCraftSolver.ParseMacroText(SirenCraftCraftSolver.ToMacroText(candidate.PrimaryPlan));
+            if (plan.Count != candidate.PrimaryPlan.Count)
+                return;
+            var current = state;
+            foreach (var action in plan)
+            {
+                if (!simulator.TryApplyDeterministic(current, action, out var next))
+                    return;
+                current = next;
+            }
+            if (!IsPhysicallySuccessful(simulator.GetResult(current))
+                || current.Quality < context.Craft.RequiredQuality
+                || (!maximize && !HeuristicScorer.GoalSatisfied(current, goal)))
+                return;
+            if (final != null && (current.Quality < final.Quality
+                || current.Quality == final.Quality && plan.Count >= best!.PrimaryPlan.Count))
+                return;
+            best = candidate with
+            {
+                Status = SolverStatus.Solved, PrimaryPlan = plan, RecommendedAction = plan[0],
+                PolicyTree = null, Explanation = null,
+            };
+            final = current;
+        }
+
+        Consider(result);
+        var maximum = context.Craft.CraftQualityMax;
+        if (result.Status == SolverStatus.Cancelled)
+            return result;
+        if (best == null || maximize && final!.Quality < maximum)
+        {
+            var fixedGoal = maximize ? new SolverGoal(SolverGoalKind.MaximizeHqQuality, maximum) : goal;
+            var fallback = await fixedRouter.SolveAsync(context, state, fixedOptions with { Goal = fixedGoal },
+                cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            upperBound ??= fallback.NominalQualityUpperBound;
+            Consider(fallback);
+            if (fallback.Status == SolverStatus.Infeasible)
+                result = fallback;
+        }
+
+        if (maximize && (final?.Quality ?? -1) < maximum)
+        {
+            // Search smaller thresholds only in the offline preview. A failed probe narrows
+            // the search budget, never the reported mathematical upper bound.
+            var high = upperBound ?? maximum;
+            var low = Math.Max(context.Craft.RequiredQuality, final?.Quality ?? state.Quality);
+            for (var i = 0; i < 6 && high > low; i++)
+            {
+                var target = low + (high - low + 1) / 2;
+                var probe = fixedOptions with
+                {
+                    Goal = new SolverGoal(SolverGoalKind.MeetCollectableThreshold, target),
+                    TimeBudget = TimeSpan.FromMilliseconds(800),
+                };
+                var candidate = await fixedRouter.SolveAsync(context, state, probe, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                Consider(candidate);
+                low = Math.Max(low, final?.Quality ?? 0);
+                if (low < target)
+                    high = target - 1;
+            }
+            if (best == null)
+            {
+                var completion = await fixedRouter.SolveAsync(context, state, fixedOptions with
+                {
+                    Goal = new SolverGoal(SolverGoalKind.CompleteOnly),
+                }, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                Consider(completion);
+            }
+        }
+
+        if (best == null || final == null)
+            return result with
+            {
+                Status = result.Status == SolverStatus.Solved ? SolverStatus.Partial : result.Status,
+                Reason = "未找到可完整回放的固定宏，以下仅为搜索参考。",
+            };
+
+        var metrics = new SolverMetrics
+        {
+            ExpectedSteps = best.PrimaryPlan.Count,
+            ExpectedQuality = final.Quality, MinQuality = final.Quality, MaxQuality = final.Quality,
+            ExpectedRemainingCp = final.RemainingCP, ExpectedRemainingDurability = final.Durability,
+            ThresholdProbability = HeuristicScorer.GoalSatisfied(final, goal) ? 1 : 0,
+        };
+        var report = options.MonteCarloRounds > 0
+            ? await Task.Run(() => new MonteCarloEvaluator(context, options.Seed)
+                .EvaluateMacro(state, best.PrimaryPlan, options.MonteCarloRounds, goal, metrics),
+                cancellationToken).ConfigureAwait(false)
+            : null;
+        return best with
+        {
+            Metrics = metrics, MonteCarlo = report, ReplayedQuality = final.Quality,
+            ReplayedProgress = final.Progress, NominalQualityUpperBound = upperBound,
+            Reason = maximize && final.Quality < maximum
+                ? "已验证完工，未达满品质。以下为本次搜索找到的最高品质固定宏。"
+                : "固定宏已通过普通状态回放。",
+        };
+    }
 
     public Task<SolverResult> SolveAsync(
         CraftContext context,
@@ -79,7 +218,7 @@ public sealed class SolverRouter
     {
         if (result.Status != SolverStatus.Solved || result.PrimaryPlan.Count == 0)
             return result;
-        if (result.Trace.Algorithm is "StochasticExpectimax" or "ExpertPolicy")
+        if (result.Trace.Algorithm is "StochasticExpectimax" or "ExpertPolicy" or SirenCraftCraftSolver.AlgorithmName)
             return result;
 
         var goal = NormalizeGoal(options.Goal, context.Craft);
@@ -175,6 +314,12 @@ public sealed class SolverRouter
         out string key,
         out SolverResult result)
     {
+        if (UseSirenCraft && SirenCraftCraftSolver.IsLiveStepRequest(options))
+        {
+            key = string.Empty;
+            result = null!;
+            return false;
+        }
         var algorithm = SelectAlgorithm(context, options);
         key = SolverCache.BuildKey(context, state, options, algorithm);
         if (!_cache.TryGet(key, out var cached))
@@ -209,6 +354,48 @@ public sealed class SolverRouter
         // stored (a later cache hit would otherwise return the unverified result).
         var routerClock = Stopwatch.StartNew();
         cancellationToken.ThrowIfCancellationRequested();
+        // SirenCraft is the primary production kernel. A policy-based single-step live result
+        // is already validated by the adapter; full non-live plans are replayed by Ruri's
+        // simulator inside the adapter. Unsupported results fall through to the legacy stack.
+        var siren = UseSirenCraft
+            ? _sirenCraft.Solve(context, state, options, cancellationToken)
+            : null;
+        // A live kernel step is a single advisor action for the observed state. It is not a
+        // complete plan, but the executor re-solves every step, so it is the primary kernel
+        // decision rather than a fallback to the legacy stack.
+        var liveKernelStep = siren is not null
+            && SirenCraftCraftSolver.IsLiveStepRequest(options)
+            && SirenCraftCraftSolver.IsLiveKernelStep(siren);
+        if (siren is not { Status: SolverStatus.Solved or SolverStatus.Partial }
+            || siren.Status == SolverStatus.Partial && !liveKernelStep)
+            siren = null;
+        if (liveKernelStep)
+        {
+            // A recommendation may replace a proven route only if its successor
+            // still admits a verified finish from the new resources and combo.
+            if (options.Goal.RequiredQuality > 0
+                && _verifiedPlans.TryReplay(context, state, options, cancellationToken) is { } reserve)
+            {
+                if (reserve.RecommendedAction == siren!.RecommendedAction)
+                    return siren;
+                var simulator = new CraftSimulator(context);
+                if (!simulator.TryApplyDeterministic(state, siren.RecommendedAction, out var after))
+                    return reserve;
+                if (IsPhysicallySuccessful(simulator.GetResult(after))
+                    && HeuristicScorer.GoalSatisfied(after, NormalizeGoal(options.Goal, context.Craft)))
+                    return siren;
+                var next = _verifiedPlans.TryReplay(context, after, options, cancellationToken);
+                if (next == null || next.Metrics.MinQuality < reserve.Metrics.MinQuality)
+                    return reserve;
+                return siren;
+            }
+            // Retain the resource impossibility check without running a full route search
+            // or waiting for an offline plan on each observation.
+            var proof = SolveExact(context, state, options with { MaxExpandedNodes = 0 },
+                routerClock, cancellationToken, out _);
+            cancellationToken.ThrowIfCancellationRequested();
+            return proof is { Status: SolverStatus.Infeasible } ? proof : siren!;
+        }
         var finish = options.EnableLiveRecovery
             ? ReliableFinishSolver.TrySolve(context, state, options, cancellationToken) : null;
         var continuation = finish is null && options.EnableLiveRecovery
@@ -217,7 +404,8 @@ public sealed class SolverRouter
         var exact = finish is null && continuation is null
             ? SolveExact(context, state, options, routerClock, cancellationToken, out exactNote)
             : null;
-        var result = finish ?? continuation ?? exact
+
+        var result = siren ?? finish ?? continuation ?? exact
             ?? VerifySolvedPlan(context, state, options,
                 Dispatch(context, state, RemainingBudget(options, routerClock), cancellationToken));
         if (exact is null && exactNote is not null)
@@ -253,7 +441,7 @@ public sealed class SolverRouter
         cancellationToken.ThrowIfCancellationRequested();
         if (continuation is null)
             RememberConventionalPlan(context, state, options, result);
-        if (result.Status is not (SolverStatus.Cancelled or SolverStatus.TimedOut or SolverStatus.Partial))
+        if (key.Length > 0 && result.Status is not (SolverStatus.Cancelled or SolverStatus.TimedOut or SolverStatus.Partial))
         {
             _cache.Set(key, result with
             {
@@ -422,7 +610,7 @@ public sealed class SolverRouter
 
     private void RememberConventionalPlan(CraftContext context, StepState state, SolverOptions options, SolverResult result)
     {
-        if (result.Trace.Algorithm is "GlobalParetoSearch" or "DeterministicBeamSearch" or ExactCraftSearchSolver.AlgorithmName)
+        if (result.Trace.Algorithm is "GlobalParetoSearch" or "DeterministicBeamSearch" or ExactCraftSearchSolver.AlgorithmName or SirenCraftCraftSolver.AlgorithmName)
             _verifiedPlans.Remember(context, state, options, result);
     }
 
@@ -496,6 +684,8 @@ public sealed class SolverRouter
 
     public string SelectAlgorithm(CraftContext context, SolverOptions options)
     {
+        if (UseSirenCraft && _sirenCraft.CanSolve(context))
+            return SirenCraftCraftSolver.AlgorithmName;
         if (context.Craft.IsExpert)
             return options.AllowStochastic || options.PreferProbabilityAnalysis
                 ? "StochasticExpectimax"

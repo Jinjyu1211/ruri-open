@@ -14,5 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Ruri.Core\Ruri.Core.csproj" />
+    <ProjectReference Include="..\SirenCraft.Core\SirenCraft.Core.csproj" />
+    <ProjectReference Include="..\SirenCraft.Solver\SirenCraft.Solver.csproj" />
   </ItemGroup>
 </Project>

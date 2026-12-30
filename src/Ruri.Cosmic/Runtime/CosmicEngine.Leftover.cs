@@ -62,7 +62,8 @@ public sealed partial class CosmicEngine
         var known = _lastCraft.Mission == m.Id ? _lastCraft.Recipe : null;
         CraftRecipeInfo[] recipes = known != null ? [known] : [.. m.Products, .. m.PreCrafts];
         var tries = new List<(CraftRecipeInfo, bool)>();
-        if (known == null || !_lastCraft.Failed)
+        // A stale pre-craft snapshot says nothing about quality feasibility.
+        if (known == null || !_lastCraft.Failed || _crafter.LastError?.Contains("游戏里的配方数值", StringComparison.Ordinal) == true)
             tries.AddRange(recipes.Select(static r => (r, false)));
         tries.AddRange(recipes.Select(static r => (r, true)));
         return tries;

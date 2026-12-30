@@ -41,7 +41,7 @@ public sealed class LiveFallbackRecoveryTests
             WasteNotSteps = wasteNot, VenerationSteps = veneration,
             InnerQuietStacks = 10, Condition = condition,
         };
-        var result = new SolverRouter().Solve(context, state,
+        var result = new SolverRouter(useSirenCraft: false).Solve(context, state,
             SolverOptions.ForLive() with { Goal = SolverGoal.FromCraft(craft) });
         Assert.Equal(SolverStatus.Solved, result.Status);
         Assert.Equal("ReliableFinish+ExactOutcomeVerification", result.Trace.Algorithm);
@@ -60,7 +60,7 @@ public sealed class LiveFallbackRecoveryTests
         var craft = ObservedRecipe;
         var context = CraftContext.CreateDefault(craft);
         var simulator = new CraftSimulator(context);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         var state = simulator.CreateInitial(18700) with
         {
             Index = 23, Progress = 6736, Durability = 50, RemainingCP = cp,
@@ -92,7 +92,7 @@ public sealed class LiveFallbackRecoveryTests
         var craft = ObservedRecipe;
         var context = CraftContext.CreateDefault(craft);
         var simulator = new CraftSimulator(context);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         var preflight = await new CraftPreflightEvaluator(router).EvaluateAsync(craft, 9350);
         Assert.True(preflight.Success, preflight.Detail);
         var state = simulator.CreateInitial(9350);
@@ -124,7 +124,7 @@ public sealed class LiveFallbackRecoveryTests
         var simulator = new CraftSimulator(context);
         var state = simulator.CreateInitial(9350);
         var options = SolverOptions.ForLive() with { Goal = SolverGoal.FromCraft(craft), MaxExpandedNodes = 0 };
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         var result = router.Solve(context, state, options);
         Assert.Equal(SolverStatus.Solved, result.Status);
         Assert.Contains("传统算法恢复搜索", result.Reason);
@@ -148,7 +148,7 @@ public sealed class LiveFallbackRecoveryTests
         var craft = ObservedRecipe;
         var context = CraftContext.CreateDefault(craft);
         var simulator = new CraftSimulator(context);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         Assert.True((await new CraftPreflightEvaluator(router).EvaluateAsync(craft, 9350)).Success);
         var state = simulator.CreateInitial(9350);
         var options = SolverOptions.ForLive() with
@@ -181,7 +181,7 @@ public sealed class LiveFallbackRecoveryTests
         var craft = ObservedRecipe;
         var context = CraftContext.CreateDefault(craft);
         var simulator = new CraftSimulator(context);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         Assert.True((await new CraftPreflightEvaluator(router).EvaluateAsync(craft, 9350)).Success);
         var state = simulator.CreateInitial(10000) with { Condition = CraftCondition.Good };
         var result = router.Solve(context, state, SolverOptions.ForLive() with { Goal = SolverGoal.FromCraft(craft) });
@@ -198,7 +198,7 @@ public sealed class LiveFallbackRecoveryTests
     {
         var craft = enhancedTool ? ObservedRecipe with { HasEnhancedGoodCondition = true }
             : SolverFixtures.LowLevelNormalRecipe with { RequireHq = true, CraftQualityMax = 100 };
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         var quality = enhancedTool ? 9350 : 100;
         var preflight = await new CraftPreflightEvaluator(router).EvaluateAsync(craft, quality);
         Assert.True(preflight.Success, preflight.Detail);
@@ -216,7 +216,7 @@ public sealed class LiveFallbackRecoveryTests
     {
         var craft = ObservedRecipe;
         var context = CraftContext.CreateDefault(craft);
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         Assert.True((await new CraftPreflightEvaluator(router).EvaluateAsync(craft, 9350)).Success);
         var result = await router.SolveAsync(context, new CraftSimulator(context).CreateInitial(9350),
             SolverOptions.ForLive() with { Goal = SolverGoal.FromCraft(craft) }, new CancellationToken(true));
@@ -231,7 +231,7 @@ public sealed class LiveFallbackRecoveryTests
         var initial = new CraftSimulator(context).CreateInitial(9350);
         var options = SolverOptions.ForLive() with
         { Goal = SolverGoal.FromCraft(context.Craft), EnableLiveRecovery = false, MaxExpandedNodes = 0 };
-        var router = new SolverRouter();
+        var router = new SolverRouter(useSirenCraft: false);
         var result = router.Solve(context, initial, options);
         Assert.True(result.Status is SolverStatus.Partial or SolverStatus.TimedOut, result.Status.ToString());
         Assert.Equal(0, router.Cache.Count);

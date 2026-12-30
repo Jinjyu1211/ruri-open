@@ -99,7 +99,9 @@
       "ruri.crafting": {
         "type": "Project",
         "dependencies": {
-          "Ruri.Core": "[1.0.0, )"
+          "Ruri.Core": "[1.0.0, )",
+          "SirenCraft.Core": "[1.0.0, )",
+          "SirenCraft.Solver": "[1.0.0, )"
         }
       },
       "ruri.infrastructure": {
@@ -119,6 +121,15 @@
         "type": "Project",
         "dependencies": {
           "Ruri.Core": "[1.0.0, )"
+        }
+      },
+      "sirencraft.core": {
+        "type": "Project"
+      },
+      "sirencraft.solver": {
+        "type": "Project",
+        "dependencies": {
+          "SirenCraft.Core": "[1.0.0, )"
         }
       }
     }

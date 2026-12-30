@@ -1,18 +1,19 @@
 {
-  "Author": "kano",
+  "Author": "Jinyu（原作者：kano）",
   "Name": "琉璃的宝石",
-  "Punchline": "微风如歌 随雨低吟 终将抵达 光之所栖",
-  "Description": "微风如歌 随雨低吟 终将抵达 光之所栖",
-  "Changelog": "标「测试」的功能还没在游戏里完整跑过。0.1.9.5：支持新的寻路插件 Navex，装了就用它寻路，没装的照常用 vnavmesh（测试）；只开 Navex 时，任务里少数要跳下平台或走固定直线的步骤可能走不到，会报错停下，同时打开 vnavmesh 就会自动交给它。",
+  "Punchline": "改版自 kano 的插件，接入 SirenCraft。",
+  "Description": "改版自 kano 的插件，接入 SirenCraft。",
+  "Changelog": "新增游戏内制作求解器，支持模拟、宏生成和实时推荐。接入 SirenCraft，优化宇宙探索的制作进度、品质规划和任务专属技能使用。",
   "InternalName": "ruri",
-  "AssemblyVersion": "0.1.9.5",
+  "AssemblyVersion": "0.1.9.6",
   "DalamudApiLevel": 15,
   "ApplicableVersion": "any",
-  "IconUrl": "https://raw.githubusercontent.com/KanoNoUta/ruri-open/main/src/Ruri.Plugin/images/icon.png",
+  "IconUrl": "https://raw.githubusercontent.com/Jinjyu1211/ruri-open/main/src/Ruri.Plugin/images/icon.png",
   "Tags": [
     "crafting",
     "gathering",
     "planner",
     "ruri"
-  ]
+  ],
+  "RepoUrl": "https://github.com/Jinjyu1211/ruri-open"
 }

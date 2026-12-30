@@ -5,6 +5,8 @@ using Ruri.Core.Crafting;
 using Ruri.Core.Interfaces;
 using Ruri.Core.Safety;
 using Ruri.Crafting.Execution;
+using Ruri.Crafting.Rules;
+using Ruri.Crafting.Simulation;
 using Ruri.Crafting.Solvers;
 using Xunit;
 
@@ -12,6 +14,78 @@ namespace Ruri.Tests;
 
 public sealed class LiveExecutionTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11394)]
+    public async Task CosmicMission1448_ObservedStepTen_OffersSteadyHand(int floor)
+    {
+        var craft = SolverFixtures.ExpertConditionRecipe with
+        {
+            RecipeId = 38044, IsExpert = false, ConditionFlags = 15, IsCollectable = true,
+            StatCraftsmanship = 5843, StatControl = 5683, StatCP = 764, HasEnhancedGoodCondition = true, Specialist = false,
+            CraftLevel = 100, CraftProgress = 7600, CraftQualityMax = 21100, CraftDurability = 55,
+            CraftProgressDivider = 170, CraftQualityDivider = 150, CraftProgressModifier = 90, CraftQualityModifier = 75,
+            LiveQualityTarget = 21100, RequiredQuality = floor,
+        };
+        var context = CraftContext.CreateDefault(craft);
+        var sim = new CraftSimulator(context);
+        var step = sim.CreateInitial() with
+        {
+            Index = 10, Progress = 2332, Quality = 1789, RemainingCP = 533, Durability = 40,
+            PreviousAction = CraftAction.PrudentTouch, ManipulationSteps = 3, InnerQuietStacks = 4,
+            VenerationSteps = 2, InnovationSteps = 3, SteadyHandLeft = 2,
+        };
+        var options = SolverOptions.ForLive() with { Goal = SolverGoal.FromCraft(craft) };
+        var result = new SolverRouter().Solve(context, step, options);
+        Assert.True(SirenCraftCraftSolver.IsLiveKernelStep(result), result.Reason);
+        Assert.Equal(CraftAction.SteadyHand, result.RecommendedAction);
+        var buff = sim.SimulateDeterministic(step, CraftAction.SteadyHand).State;
+        Assert.Equal(3, buff.SteadyHandSteps);
+        Assert.Equal(1, buff.SteadyHandLeft);
+        Assert.Equal(11, buff.Index);
+        Assert.False(sim.CanUseAction(buff, CraftAction.SteadyHand));
+        Assert.All(sim.EnumerateOutcomes(buff, CraftAction.RapidSynthesis), x => Assert.True(x.State.Progress > buff.Progress));
+        var snapshot = ActiveSnapshot() with
+        {
+            RecipeId = craft.RecipeId, ClassJobId = craft.ClassJobId, Step = step,
+            Bounds = new CraftObservationBounds { MaxProgress = 7600, MaxQuality = 21100, MaxDurability = 55, MaxCP = 764 },
+        };
+        var next = snapshot with { Revision = 2, Step = buff };
+        var adapter = new FakeExecutor
+        {
+            IsLiveExecutionAvailable = true, Snapshot = snapshot, NextSnapshot = next,
+            SnapshotsAfterAttempts = [next],
+            Attempts = [CraftActionAttempt.Sent(), CraftActionAttempt.Rejected("stop after second recommendation")],
+        };
+        var live = await new CraftingExecutor(new SolverRouter(), new NullLogger())
+            .ExecuteLiveAsync(craft, 0, adapter, EmergencyStop());
+        Assert.True(adapter.Requests.Count == 2, live.ErrorMessage);
+        Assert.Equal(CraftAction.SteadyHand, adapter.Requests[0].Action);
+        Assert.NotEqual(CraftAction.SteadyHand, adapter.Requests[1].Action);
+        Assert.Equal(11, adapter.Requests[1].ExpectedStepIndex);
+        var empty = step with { SteadyHandLeft = 0 };
+        Assert.DoesNotContain(new SolverRouter().Solve(context, empty, options).LiveChoices, x => x.Action == CraftAction.SteadyHand);
+        Assert.False(sim.CanUseAction(empty, CraftAction.SteadyHand));
+        var miracle = sim.EnumerateOutcomes(empty with { MaterialMiracleLeft = 1 }, CraftAction.MaterialMiracle);
+        Assert.Equal(6, miracle.Count);
+        Assert.All(miracle, x =>
+        {
+            Assert.Equal(step.Index, x.State.Index);
+            Assert.Equal(45000, x.State.MaterialMiracleMs);
+            Assert.Equal(0, x.State.MaterialMiracleLeft);
+        });
+    }
+
+    [Fact]
+    public async Task Takeover_RejectsReplacementSessionEvenForSameRecipe()
+    {
+        var adapter = new FakeExecutor { IsLiveExecutionAvailable = true, Snapshot = ActiveSnapshot() };
+        var result = await Executor().ExecuteLiveAsync(Craft(), 0, adapter, EmergencyStop(), requestedSessionId: 2);
+        Assert.False(result.Success);
+        Assert.Contains("取消接管", result.ErrorMessage);
+        Assert.Equal(0, adapter.SendCount);
+    }
+
     [Fact]
     public async Task ExecuteLive_WhenCapabilityUnavailable_SendsNoAction()
     {

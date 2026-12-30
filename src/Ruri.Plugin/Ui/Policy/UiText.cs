@@ -191,7 +191,7 @@ internal static class UiText
     {
         Crafting.Solvers.SolverGoalKind.CompleteOnly => "仅完成进度",
         Crafting.Solvers.SolverGoalKind.MeetCollectableThreshold => "达成收藏品最低品质",
-        Crafting.Solvers.SolverGoalKind.MaximizeHqQuality => "达到最大品质（HQ）",
+        Crafting.Solvers.SolverGoalKind.MaximizeHqQuality => "优先满品质（不足时保完工）",
         _ => "最大化期望品质",
     };
 

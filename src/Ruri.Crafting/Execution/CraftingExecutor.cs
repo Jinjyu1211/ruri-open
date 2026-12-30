@@ -235,7 +235,8 @@ public sealed class CraftingExecutor
         ICraftActionExecutor actionExecutor,
         EmergencyStop emergencyStop,
         CancellationToken cancellationToken = default,
-        bool closeSessionOnSuccess = true)
+        bool closeSessionOnSuccess = true,
+        long? requestedSessionId = null)
     {
         ArgumentNullException.ThrowIfNull(actionExecutor);
         ArgumentNullException.ThrowIfNull(emergencyStop);
@@ -280,6 +281,8 @@ public sealed class CraftingExecutor
             // until the observer reports an available, validated snapshot instead of failing
             // closed on the transient "addon missing/not ready" startup state.
             var snapshot = await WaitForSessionReadyAsync(actionExecutor, cancellationToken);
+            if (requestedSessionId.HasValue && (requestedSessionId != snapshot.SessionId || snapshot.RecipeId != craft.RecipeId))
+                return Failure(CraftResult.Cancelled, step, actionLog, "制作会话已变化，取消接管。");
             var validationError = ValidateSnapshot(craft, snapshot, requireActiveStep: true);
             if (validationError != null)
             {
@@ -338,7 +341,7 @@ public sealed class CraftingExecutor
                         : completed;
                 }
 
-                var observedStep = snapshot.Step!;
+                var observedStep = actionExecutor.LimitMissionActions(snapshot.Step!);
                 step = snapshot.HasObservedPreviousAction || lastConfirmedAction == CraftAction.None
                     ? observedStep
                     : observedStep with { PreviousAction = lastConfirmedAction };
@@ -351,7 +354,8 @@ public sealed class CraftingExecutor
                 _logger?.Information($"[Live] Step {step.Index}: durability={step.Durability} "
                     + $"progress={step.Progress}/{craft.CraftProgress} quality={step.Quality} "
                     + $"cp={step.RemainingCP} condition={step.Condition} "
-                    + $"previousAction={step.PreviousAction} "
+                    + $"previousAction={step.PreviousAction} steady={step.SteadyHandSteps} handsLeft={step.SteadyHandLeft} "
+                    + $"miracleMs={step.MaterialMiracleMs} miraclesLeft={step.MaterialMiracleLeft} "
                     + $"wasteNot={step.WasteNotSteps} manipulation={step.ManipulationSteps} "
                     + $"innerQuiet={step.InnerQuietStacks} veneration={step.VenerationSteps} "
                     + $"innovation={step.InnovationSteps} greatStrides={step.GreatStridesSteps} "
@@ -387,9 +391,11 @@ public sealed class CraftingExecutor
                     var liveOptions = SolverOptions.ForLive() with
                     {
                         Goal = activeGoal,
-                        // Expert crafts need the condition/failure policy; ordinary live crafts
-                        // retain the faster deterministic route.
-                        AllowStochastic = craft.IsExpert,
+                        // Notebook HQ uses SirenCraft Best, including actions with a
+                        // recoverable miss. Hard HQ orders retain their deterministic policy.
+                        AllowStochastic = craft.IsExpert || (craft.CanHq && !craft.IsCollectable
+                            && craft.LiveQualityTarget == craft.CraftQualityMax && craft.LiveQualityTarget > 0
+                            && activeGoal.Kind == SolverGoalKind.CompleteOnly && craft.RequiredQuality == 0),
                     };
 
                     var solveStep = ForSolver(craft, step);
@@ -940,6 +946,8 @@ public sealed class CraftingExecutor
 
     private static bool StatusCountersMatch(StepState predicted, StepState observed)
         => predicted.InnerQuietStacks == observed.InnerQuietStacks
+           && predicted.SteadyHandSteps == observed.SteadyHandSteps
+           && (predicted.MaterialMiracleMs > 0) == (observed.MaterialMiracleMs > 0)
            && predicted.InnovationSteps == observed.InnovationSteps
            && predicted.VenerationSteps == observed.VenerationSteps
            && predicted.WasteNotSteps == observed.WasteNotSteps
@@ -1080,7 +1088,8 @@ public sealed class CraftingExecutor
             || snapshot.Bounds.MaxQuality != craft.CraftQualityMax
             || snapshot.Bounds.MaxCP != craft.StatCP)
         {
-            return "游戏里的配方数值和所选配方、当前属性对不上";
+            return $"游戏里的配方数值和所选配方、当前属性对不上（实测/预计 耐久 {snapshot.Bounds.MaxDurability}/{craft.CraftDurability}，"
+                + $"进展 {snapshot.Bounds.MaxProgress}/{craft.CraftProgress}，品质 {snapshot.Bounds.MaxQuality}/{craft.CraftQualityMax}，CP {snapshot.Bounds.MaxCP}/{craft.StatCP}）";
         }
         if (terminalStateCount == 0 && !snapshot.HasCompleteActionResourceState)
             return "读不到限次技能的剩余次数";
@@ -1223,6 +1232,7 @@ public sealed class CraftingExecutor
         StepState after,
         CraftAction action) => action switch
         {
+            CraftAction.MaterialMiracle => before.MaterialMiracleMs == 0 && after.MaterialMiracleMs > 0,
             CraftAction.CarefulObservation => before.CarefulObservationLeft > 0
                 && after.CarefulObservationLeft == before.CarefulObservationLeft - 1,
             CraftAction.FinalAppraisal => after.FinalAppraisalSteps > 0
@@ -1311,7 +1321,7 @@ public sealed class CraftingExecutor
     /// resources; the exact search refuses that mix (2026-11-23, cosmic recipe 38005 rejected at
     /// step 1 with a route that exists). Leaving those resources unused is always safe.
     /// </summary>
-    internal static StepState ForSolver(CraftState craft, StepState step)
+    public static StepState ForSolver(CraftState craft, StepState step)
         => craft.Specialist || (step.CarefulObservationLeft == 0 && !step.HeartAndSoulAvailable && !step.QuickInnovationAvailable)
             ? step
             : step with { CarefulObservationLeft = 0, HeartAndSoulAvailable = false, QuickInnovationAvailable = false };
@@ -1392,7 +1402,10 @@ public static class LiveSolverDecision
             return false;
         if (result.Status == SolverStatus.Solved)
             return true;
-        return false;
+        // SirenCraft's live policy step is a single advisor action for the observed state,
+        // already checked against Ruri's simulator. The loop re-solves after every action,
+        // so it is not an unverified partial prefix that could drain resources forever.
+        return SirenCraftCraftSolver.IsLiveKernelStep(result);
     }
 }
 

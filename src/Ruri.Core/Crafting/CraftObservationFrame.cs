@@ -64,6 +64,10 @@ public sealed record CraftObservedStep
     public int GreatStridesSteps { get; init; }
     public int FinalAppraisalSteps { get; init; }
     public int MuscleMemorySteps { get; init; }
+    public int SteadyHandSteps { get; init; }
+    public int SteadyHandLeft { get; init; }
+    public int MaterialMiracleLeft { get; init; }
+    public int MaterialMiracleMs { get; init; }
     public int ExpedienceSteps { get; init; }
 
     public int? CarefulObservationLeft { get; init; }

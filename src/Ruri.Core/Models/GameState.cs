@@ -45,6 +45,7 @@ public sealed record GameState
     /// source becomes available.
     /// </summary>
     public bool Specialist { get; init; }
+    public bool HasEnhancedGoodCondition { get; init; }
 
     /// <summary>
     /// Stat bonuses of the crafting food/medicine buffs active right now; they are already
