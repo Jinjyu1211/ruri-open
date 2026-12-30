@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -59,11 +59,28 @@ public sealed class SolverRouter
 
         var maximize = goal.Kind is SolverGoalKind.MaximizeHqQuality or SolverGoalKind.MaximizeExpectedQuality;
         var simulator = new CraftSimulator(context);
-        var fixedRouter = new SolverRouter(useSirenCraft: false);
+        // Only SirenCraft produces actions on the production path. The legacy router is kept
+        // for callers that explicitly pin the old algorithms (regression tests only).
+        SolverRouter? legacyFixedRouter = UseSirenCraft ? null : new SolverRouter(useSirenCraft: false);
+        Func<SolverOptions, CancellationToken, Task<SolverResult>> fixedSolve = UseSirenCraft
+            ? (o, token) => Task.FromResult(_sirenCraft.SolveFixedMacro(context, state, o, token)
+                ?? SolverResult.Unsupported("SirenCraft MacroSolver found no fixed macro",
+                    CreateSummary(context), SirenCraftCraftSolver.AlgorithmName))
+            : (o, token) => legacyFixedRouter!.SolveAsync(context, state, o, token);
         var fixedOptions = SolverOptions.ForDryRun() with { Goal = goal, Seed = options.Seed };
         SolverResult? best = null;
         StepState? final = null;
         int? upperBound = result.NominalQualityUpperBound;
+        if (UseSirenCraft && upperBound is null)
+        {
+            // Legacy exact search is used only as a cheap resource proof, never to generate actions.
+            var proof = SolveExact(context, state, fixedOptions with
+            {
+                MaxExpandedNodes = 0,
+                TimeBudget = TimeSpan.FromMilliseconds(250),
+            }, Stopwatch.StartNew(), cancellationToken, out _);
+            upperBound = proof?.NominalQualityUpperBound;
+        }
 
         // Score the commands the client will receive, including action aliases.
         void Consider(SolverResult candidate)
@@ -103,7 +120,7 @@ public sealed class SolverRouter
         if (best == null || maximize && final!.Quality < maximum)
         {
             var fixedGoal = maximize ? new SolverGoal(SolverGoalKind.MaximizeHqQuality, maximum) : goal;
-            var fallback = await fixedRouter.SolveAsync(context, state, fixedOptions with { Goal = fixedGoal },
+            var fallback = await fixedSolve(fixedOptions with { Goal = fixedGoal },
                 cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             upperBound ??= fallback.NominalQualityUpperBound;
@@ -112,7 +129,9 @@ public sealed class SolverRouter
                 result = fallback;
         }
 
-        if (maximize && (final?.Quality ?? -1) < maximum)
+        // MacroSolver already bisects quality targets internally; the legacy threshold probes
+        // only exist for the pinned legacy kernel.
+        if (!UseSirenCraft && maximize && (final?.Quality ?? -1) < maximum)
         {
             // Search smaller thresholds only in the offline preview. A failed probe narrows
             // the search budget, never the reported mathematical upper bound.
@@ -126,7 +145,7 @@ public sealed class SolverRouter
                     Goal = new SolverGoal(SolverGoalKind.MeetCollectableThreshold, target),
                     TimeBudget = TimeSpan.FromMilliseconds(800),
                 };
-                var candidate = await fixedRouter.SolveAsync(context, state, probe, cancellationToken).ConfigureAwait(false);
+                var candidate = await fixedSolve(probe, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 Consider(candidate);
                 low = Math.Max(low, final?.Quality ?? 0);
@@ -135,7 +154,7 @@ public sealed class SolverRouter
             }
             if (best == null)
             {
-                var completion = await fixedRouter.SolveAsync(context, state, fixedOptions with
+                var completion = await fixedSolve(fixedOptions with
                 {
                     Goal = new SolverGoal(SolverGoalKind.CompleteOnly),
                 }, cancellationToken).ConfigureAwait(false);

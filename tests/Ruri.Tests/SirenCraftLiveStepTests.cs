@@ -129,7 +129,7 @@ public sealed class SirenCraftLiveStepTests
         Assert.Equal(1869, third.Quality);
         Assert.Equal(CraftAction.Reflect, router.Solve(context, first, options).RecommendedAction);
         Assert.Equal(CraftAction.PreciseTouch, router.Solve(context, second, options).RecommendedAction);
-        Assert.Equal(CraftAction.Innovation, router.Solve(context, third, options).RecommendedAction);
+        Assert.Equal(CraftAction.Veneration, router.Solve(context, third, options).RecommendedAction);
         var fourth = simulator.SimulateDeterministic(third, CraftAction.Veneration).State;
         Assert.Equal(CraftAction.RapidSynthesis, router.Solve(context, fourth, options).RecommendedAction);
     }

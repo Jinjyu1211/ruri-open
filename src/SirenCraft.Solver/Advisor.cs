@@ -26,9 +26,11 @@ public sealed class Advisor
     private readonly int _depth;
     /// <summary>把各档目标合在一起</summary>
     private readonly CraftSpec? _all;
+    /// <summary>复盘用的尺子：有几档就几档一起算，不受 <see cref="_ladderBelow"/> 影响</summary>
+    private readonly CraftSpec _ruler;
     private readonly float _ladderBelow;
-    /// <summary>最高目标的把握低于它时，各档一起权衡；高于它就专心冲最高目标，又快又稳</summary>
-    private const float LadderBelow = 0.8f;
+    /// <summary>最高目标的把握低于它时，各档一起权衡；高于它就专心冲最高目标。定高了会太早求稳：0.8 时最难的几把普通武器少满 1～10 个百分点</summary>
+    private const float LadderBelow = 0.4f;
 
     /// <param name="top">最想达到的品质</param>
     /// <param name="depth">往后看几层；0 表示默认的 2 层。3 层慢十倍左右，成功率几乎一样</param>
@@ -37,9 +39,9 @@ public sealed class Advisor
     {
         (_planner, _depth, _ladderBelow) = (planner, depth > 0 ? depth : 2, ladderBelow);
         var goals = new List<(int Quality, float Worth)> { (top, 1) };
+        // Ruri 内嵌扩展：实时宇宙任务按已证明的品质下限铺阶梯，冲更高目标时不会丢掉保底分。
         if (qualityFloor is int floor && top > floor)
         {
-            // Value completion first, then approximate expected quality above the required floor.
             foreach (var percent in HqPercents)
             {
                 var threshold = floor + (top - floor) * percent / 100;
@@ -58,10 +60,12 @@ public sealed class Advisor
             goals.Add((0, FinishWorth));
         }
         _goals = [.. goals.Where((g, i) => i == 0 || g.Quality < top && (g.Quality > 0 || !r.Collectable || qualityFloor == 0)).Select(g => (s.With(goal: g.Quality), g.Worth))];
-        if (_goals.Length > 1 && ladderBelow > 0)
+        _ruler = _goals[0].Spec;
+        if (_goals.Length > 1)
         {
             var up = _goals.OrderBy(g => g.Spec.MinimumQuality).ToArray();
-            _all = s.With(goal: top, ladder: [.. up.Select((g, i) => (g.Spec, g.Worth - (i == 0 ? 0 : up[i - 1].Worth)))]);
+            _ruler = s.With(goal: top, ladder: [.. up.Select((g, i) => (g.Spec, g.Worth - (i == 0 ? 0 : up[i - 1].Worth)))]);
+            if (ladderBelow > 0) _all = _ruler;
         }
     }
 
@@ -168,6 +172,18 @@ public sealed class Advisor
             if (st.Durability <= 0) break;
         }
         return new([.. path], first.Chance, first.Seconds, 0, 0);
+    }
+
+    /// <summary>
+    /// 用某个技能走下去的期望。<c>Worth</c> 是各档一起算的平均收益（稳稳拿到最高档是 1），<c>Win</c> 是最高档的把握；没有低档可退时两者相同。
+    /// 整局都用同一把尺子，所以前后两步可以相减：选得不好丢了多少、运气给了多少。
+    /// </summary>
+    public (float Worth, float Win, float Seconds) Judge(in CraftState st, CraftAction a)
+    {
+        var win = _planner.Judge(_goals[0].Spec, st, a, _depth);
+        if (_goals.Length == 1) return (Chance(win), Chance(win), win.Seconds);
+        var all = _planner.Judge(_ruler, st, a, _depth);
+        return (Chance(all), Chance(win), all.Seconds);
     }
 
     /// <summary>不按 <paramref name="suggested"/> 而按 <paramref name="played"/>，价值大约损失多少。</summary>

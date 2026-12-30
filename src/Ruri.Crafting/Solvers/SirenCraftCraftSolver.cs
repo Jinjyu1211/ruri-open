@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -498,6 +498,70 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
         SC.CraftAction.QuickInnovation => CraftAction.QuickInnovation,
         _ => CraftAction.None,
     };
+
+    /// <summary>
+    /// Condition-blind fixed macro built by SirenCraft's own MacroSolver (upstream 0.1.4).
+    /// The value network is the only action-generating kernel here; Ruri's simulator still
+    /// verifies every emitted command in SolverRouter.SolveMacroAsync. Null when the budget
+    /// runs out or no usable plan exists, so the caller stays fail-closed.
+    /// </summary>
+    public SolverResult? SolveFixedMacro(CraftContext context, StepState state,
+        SolverOptions options, CancellationToken cancellationToken)
+    {
+        if (!CanSolve(context) || StateValidator.ValidateStep(context.Craft, state) is not null)
+            return null;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var craft = context.Craft;
+        var goal = options.Goal;
+        var top = goal.Kind is SolverGoalKind.MaximizeHqQuality or SolverGoalKind.MaximizeExpectedQuality
+            ? craft.CraftQualityMax
+            : Math.Min(craft.CraftQualityMax, goal.RequiredQuality == int.MaxValue
+                ? craft.CraftQualityMax : Math.Max(0, goal.RequiredQuality));
+        var lowest = Math.Max(0, craft.RequiredQuality);
+        // Cap the number of value-net evaluations, not wall time: under full-suite CPU load a
+        // short wall-clock budget would abort the same search that succeeds on an idle machine.
+        const long MaxStates = 5_000_000;
+        try
+        {
+            var spec = BuildSpec(context, options)
+                .With(miracles: state.MaterialMiracleLeft, steadyHands: state.SteadyHandLeft);
+            var macro = new SCS.MacroSolver(Kernel.Value!, spec, ToCraftState(state), guard: true);
+            var plan = macro.Solve(top, lowest, width: 96, most: 48,
+                progress: p =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (p.Seen > MaxStates) throw new OperationCanceledException();
+                });
+            if (plan is null || plan.Actions.Length == 0)
+                return null;
+            var actions = plan.Actions.Select(ToRuriAction).ToArray();
+            if (actions.Contains(CraftAction.None))
+                return null;
+
+            var summary = Summary(context);
+            return new SolverResult
+            {
+                Status = SolverStatus.Solved,
+                PrimaryPlan = actions,
+                RecommendedAction = actions[0],
+                Trace = summary.CreateTrace(AlgorithmName) with
+                {
+                    AlgorithmVersion = "sirencraft-expert.net/macro",
+                },
+                Validation = summary.CreateValidation(),
+                Reason = "SirenCraft MacroSolver 生成的固定宏（普通球色、必定成功技能）",
+            };
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Maximum command lines in one in-game macro.</summary>
     public const int MacroLineLimit = 15;
