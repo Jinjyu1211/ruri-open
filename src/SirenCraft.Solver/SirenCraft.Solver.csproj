@@ -4,6 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>preview</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>SirenCraft.Solver</RootNamespace>
     <NoWarn>CS1591</NoWarn>
   </PropertyGroup>

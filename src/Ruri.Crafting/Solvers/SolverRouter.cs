@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -420,6 +420,13 @@ public sealed class SolverRouter
             var proof = SolveExact(context, state, options with { MaxExpandedNodes = 0 },
                 routerClock, cancellationToken, out _);
             cancellationToken.ThrowIfCancellationRequested();
+            // A nominal quality bound excludes future Good/Excellent conditions.
+            // Live non-HQ recipes with mandatory quality can still benefit from them.
+            // A progress impossibility has no quality bound and remains blocking.
+            if (proof is { Status: SolverStatus.Infeasible, NominalQualityUpperBound: not null }
+                && !context.Craft.CanHq && context.Craft.RequiredQuality > 0
+                && options.Goal.RequiredQuality == context.Craft.RequiredQuality)
+                return siren!;
             return proof is { Status: SolverStatus.Infeasible } ? proof : siren!;
         }
         var finish = options.EnableLiveRecovery

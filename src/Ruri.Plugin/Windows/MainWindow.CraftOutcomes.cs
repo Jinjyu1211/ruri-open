@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Text.Json;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Ruri.Core.Models;
@@ -249,17 +248,28 @@ public sealed partial class MainWindow
                 }
 
                 var copyMacroWidth = LuminButtons.Width("复制宏", FontAwesomeIcon.Copy);
-                var copyJsonWidth = LuminButtons.Width("复制复现 JSON", FontAwesomeIcon.FileCode);
+                var exportJsonlWidth = LuminButtons.Width("导出 JSONL", FontAwesomeIcon.FileCode);
                 LuminLayout.Gap(LuminTheme.SpaceXs);
                 if (LuminButtons.Button("craft-outcome-copy-macro", "复制宏", FontAwesomeIcon.Copy,
                         LuminButtonKind.Secondary, copyMacroWidth, enabled: entry.StepLog.Count > 0,
                         disabledReason: "这条记录没有可复现的操作步骤。"))
                     ImGui.SetClipboardText(CraftOutcomeMacroText(entry));
                 ImGui.SameLine(0, LuminTheme.S(8));
-                if (LuminButtons.Button("craft-outcome-copy-json", "复制复现 JSON", FontAwesomeIcon.FileCode,
-                        LuminButtonKind.Secondary, copyJsonWidth, enabled: entry.Setup is not null || entry.StepLog.Count > 0,
-                        disabledReason: "这条记录没有可复现的数据。"))
-                    ImGui.SetClipboardText(JsonSerializer.Serialize(entry, new JsonSerializerOptions { WriteIndented = true }));
+                if (LuminButtons.Button("craft-outcome-export-jsonl", "导出 JSONL", FontAwesomeIcon.FileCode,
+                        LuminButtonKind.Secondary, exportJsonlWidth,
+                        tooltip: "按 SirenCraft 制作记录格式（CraftRecord）追加写入\n下载文件夹 \\ Ruri制作记录-yyyy-MM.jsonl，\n可直接被 SirenCraft 的复盘与统计工具读取。"))
+                {
+                    try
+                    {
+                        var path = Ruri.Crafting.Execution.CraftOutcomeJsonl.Append(
+                            [entry], $"Ruri {VersionLabel}", SolverRouter.SirenCraftTuning);
+                        _craftOutcomeStatus = $"已写入 {path}";
+                    }
+                    catch (Exception ex)
+                    {
+                        _craftOutcomeStatus = $"JSONL 写入失败：{ex.Message}";
+                    }
+                }
             }
         }
 

@@ -104,8 +104,9 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
     private Func<CraftingConsumablePreference?> _planCheckMedicine = static () => null;
 
     /// <summary>
-    /// Same selection as <see cref="PrepareAsync"/> without using anything: the active buff of
-    /// each kind, else the chosen item from the main bags. NPC restocking is not assumed.
+    /// Same selection as <see cref="PrepareAsync"/> without using anything: the buff of
+    /// each kind that satisfies the configured preference, else the chosen item from the
+    /// main bags. NPC restocking is not assumed.
     /// </summary>
     public async Task<CraftingConsumableProjection> ProjectAsync(
         PlayerCraftingStats baseStats,
@@ -125,13 +126,12 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
         return await _framework.Run(
             () =>
             {
-                var catalog = _catalog!;
-                var available = ReadAvailableCandidates(catalog);
+                var available = ReadAvailableCandidates(_catalog!);
                 return new CraftingConsumableProjection(
-                    FindActiveCandidate(catalog, CraftingConsumableKind.Food, ActiveStatusMinimum)
-                        ?? CraftingConsumableSelector.Select(available, CraftingConsumableKind.Food, baseStats, food),
-                    FindActiveCandidate(catalog, CraftingConsumableKind.Medicine, ActiveStatusMinimum)
-                        ?? CraftingConsumableSelector.Select(available, CraftingConsumableKind.Medicine, baseStats, medicine));
+                    ProjectedCandidate(ResolveKind(
+                        CraftingConsumableKind.Food, available, baseStats, food)),
+                    ProjectedCandidate(ResolveKind(
+                        CraftingConsumableKind.Medicine, available, baseStats, medicine)));
             },
             cancellationToken).ConfigureAwait(false);
     }
@@ -197,33 +197,32 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
                 $"读不到背包或状态：{ex.Message}");
         }
 
-        // Restock path: when a kind has neither an active buff nor stock in the main
-        // bags, try buying from a known NPC vendor before reporting "none available".
-        // A failed purchase never blocks the craft — it only means the buff is skipped.
-        if (_purchaseService is not null && !selection.HasAnyActiveCraftingBuff)
+        // Restock path: when an enabled kind is neither satisfied by an active buff nor
+        // available in the main bags, try buying it from a known NPC vendor. A failed
+        // purchase never blocks the craft — the missing-kind check below does.
+        if (_purchaseService is not null)
         {
-            var missingKinds = new[]
+            var missingKinds = new (CraftingConsumableKind Kind, CraftingConsumablePreference Preference, bool Missing)[]
             {
-                selection.FoodToUse is null && selection.ActiveFoodCount == 0
-                    ? (Kind: CraftingConsumableKind.Food, Preference: foodPreference)
-                    : ((CraftingConsumableKind Kind, CraftingConsumablePreference Preference)?)null,
-                selection.MedicineToUse is null && selection.ActiveMedicineCount == 0
-                    ? (Kind: CraftingConsumableKind.Medicine, Preference: medicinePreference)
-                    : ((CraftingConsumableKind Kind, CraftingConsumablePreference Preference)?)null,
-            }.Where(entry => entry is not null && CanRestock(entry.Value.Preference)).ToArray();
+                (CraftingConsumableKind.Food, foodPreference, selection.Food.Enabled && selection.Food.ToUse is null && !selection.Food.Satisfied),
+                (CraftingConsumableKind.Medicine, medicinePreference, selection.Medicine.Enabled && selection.Medicine.ToUse is null && !selection.Medicine.Satisfied),
+            };
 
-            foreach (var missingKind in missingKinds)
+            foreach (var entry in missingKinds)
             {
-                var (kind, preference) = missingKind!.Value;
+                if (!entry.Missing || !CanRestock(entry.Preference))
+                    continue;
+
+                var kind = entry.Kind;
                 try
                 {
                     _log.Information(
-                        $"[Consumables] No {(kind == CraftingConsumableKind.Food ? "food" : "medicine")} "
+                        $"[Consumables] No usable {(kind == CraftingConsumableKind.Food ? "food" : "medicine")} "
                         + "in the main bags; attempting NPC restock.");
                     var outcome = await _purchaseService
                         .TryRestockAsync(
                             kind,
-                            preference.Mode == CraftingConsumableChoiceMode.Specific ? preference.ItemId : 0,
+                            entry.Preference.Mode == CraftingConsumableChoiceMode.Specific ? entry.Preference.ItemId : 0,
                             cancellationToken)
                         .ConfigureAwait(false);
                     _log.Information($"[Consumables] Restock outcome: {outcome.Detail}");
@@ -249,8 +248,24 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
             }
         }
 
+        // A configured kind that can be neither confirmed on the player nor used from the
+        // bags must stop the craft here: silently starting unbuffed would produce the
+        // "started right after the food, never drank the medicine" behaviour (user report
+        // 2026-12-31) and quality shortfalls the plan check did not see.
+        var missing = new List<string>(2);
+        if (selection.Food.Enabled && selection.Food.ToUse is null && !selection.Food.Satisfied)
+            missing.Add("食物");
+        if (selection.Medicine.Enabled && selection.Medicine.ToUse is null && !selection.Medicine.Satisfied)
+            missing.Add("药水");
+        if (missing.Count > 0)
+        {
+            return CraftingConsumablePreparationResult.Failed(
+                $"按当前设置需要使用{string.Join("和", missing)}，但身上没有生效中的对应效果，"
+                + "背包里也没有可用的一项，制作不启动。");
+        }
+
         var used = new List<string>(2);
-        foreach (var candidate in new[] { selection.FoodToUse, selection.MedicineToUse })
+        foreach (var candidate in new[] { selection.Food.ToUse, selection.Medicine.ToUse })
         {
             if (candidate is null)
                 continue;
@@ -264,8 +279,10 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
 
         if (used.Count == 0)
         {
+            if (!selection.Food.Enabled && !selection.Medicine.Enabled)
+                return CraftingConsumablePreparationResult.Ready("食物/药水自动使用均已关闭，保持当前属性。");
             return CraftingConsumablePreparationResult.Ready(
-                selection.HasAnyActiveCraftingBuff
+                selection.Food.Satisfied || selection.Medicine.Satisfied
                     ? "制作用食物/药水效果已在身上，保持当前属性。"
                     : "背包里没有可用的制作食物或药水。");
         }
@@ -290,22 +307,26 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
         _catalog ??= BuildCatalog();
         var available = ReadAvailableCandidates(_catalog);
 
-        var activeFood = FindActiveCandidate(_catalog, CraftingConsumableKind.Food, ActiveStatusMinimum);
-        var activeMedicine = FindActiveCandidate(_catalog, CraftingConsumableKind.Medicine, ActiveStatusMinimum);
-        var food = activeFood is null
-            ? CraftingConsumableSelector.Select(available, CraftingConsumableKind.Food, stats, foodPreference)
-            : null;
-        var medicine = activeMedicine is null
-            ? CraftingConsumableSelector.Select(available, CraftingConsumableKind.Medicine, stats, medicinePreference)
-            : null;
-
         return new PreparationSelection(
-            food,
-            medicine,
-            activeFood is not null || activeMedicine is not null,
-            activeFood is not null ? 1 : 0,
-            activeMedicine is not null ? 1 : 0);
+            ResolveKind(CraftingConsumableKind.Food, available, stats, foodPreference),
+            ResolveKind(CraftingConsumableKind.Medicine, available, stats, medicinePreference));
     }
+
+    /// <summary>Instance wrapper: reads the player's statuses, then applies the Core rule.</summary>
+    private CraftingConsumableDecision ResolveKind(
+        CraftingConsumableKind kind,
+        IReadOnlyList<CraftingConsumableCandidate> available,
+        PlayerCraftingStats stats,
+        CraftingConsumablePreference preference)
+        => CraftingConsumableRequirement.Resolve(
+            kind,
+            preference,
+            FindActiveCandidate(_catalog!, kind, ActiveStatusMinimum),
+            available,
+            stats);
+
+    private static CraftingConsumableCandidate? ProjectedCandidate(CraftingConsumableDecision decision)
+        => decision.Satisfied ? decision.ActiveCandidate : decision.ToUse;
 
     private IReadOnlyList<CraftingConsumableCandidate> BuildCatalog()
     {
@@ -604,9 +625,6 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
         => $"{candidate.Name}{(candidate.IsHq ? " HQ" : string.Empty)} （物品 {candidate.ItemId}）";
 
     private sealed record PreparationSelection(
-        CraftingConsumableCandidate? FoodToUse,
-        CraftingConsumableCandidate? MedicineToUse,
-        bool HasAnyActiveCraftingBuff,
-        int ActiveFoodCount,
-        int ActiveMedicineCount);
+        CraftingConsumableDecision Food,
+        CraftingConsumableDecision Medicine);
 }

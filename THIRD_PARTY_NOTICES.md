@@ -10,8 +10,9 @@ The production solver kernel (`src/SirenCraft.Core`, `src/SirenCraft.Solver`, an
 
 - Project: https://github.com/extrant/SirenCraft
 - Relevant files: `src/SirenCraft.Core/*`, `src/SirenCraft.Solver/*`, `data/solver/expert.net`
-- Synced upstream: `41c7e3295` (plugin 0.1.5); local changes are limited to the embedded
-  resource loader (`ValueNet.Load(Stream)`) and the live mission quality-floor ladder (`Advisor`)
+- Synced upstream: `9321befef` (plugin 0.1.6); local changes are limited to embedding the
+  weight as a resource (`ValueNet.Load(Stream)`, csproj `EmbeddedResource` / `AllowUnsafeBlocks`)
+  and the live mission quality-floor ladder (`Advisor`)
 - License: MIT
 
 MIT License

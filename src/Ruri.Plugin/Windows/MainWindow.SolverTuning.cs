@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             _solverTuningOpen = !_solverTuningOpen;
         ImGui.SameLine(0, LuminTheme.S(6));
         LuminLayout.CardTitle("求解参数", FontAwesomeIcon.SlidersH,
-            "SirenCraft 0.1.5 · 默认适合大多数配方，不确定就不用动");
+            "SirenCraft 0.1.6 · 默认适合大多数配方，不确定就不用动");
         if (!_solverTuningOpen)
             return;
 

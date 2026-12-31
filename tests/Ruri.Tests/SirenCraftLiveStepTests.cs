@@ -10,6 +10,29 @@ namespace Ruri.Tests;
 /// <summary>The embedded kernel re-solves the observed state on every live action.</summary>
 public sealed class SirenCraftLiveStepTests
 {
+    [Theory]
+    [InlineData(19600)]
+    [InlineData(0)]
+    public void CosmicLive_Resin37985_NominalCeilingDoesNotVetoLiveAdvice(int target)
+    {
+        var craft = SolverFixtures.ExpertConditionRecipe with
+        {
+            RecipeId = 37985, ItemId = 52505, ClassJobId = 8, CanHq = false,
+            StatCraftsmanship = 5823, StatControl = 5548, StatCP = 649, Specialist = false,
+            HasEnhancedGoodCondition = true, IsExpert = false, ConditionFlags = 15,
+            CraftLevel = 100, CraftDurability = 75, CraftProgress = 7800, CraftQualityMax = 19600,
+            CraftProgressDivider = 170, CraftQualityDivider = 150, CraftProgressModifier = 90,
+            CraftQualityModifier = 75, RequiredQuality = 19600, LiveQualityTarget = target,
+        };
+        var context = CraftContext.CreateDefault(craft);
+        var initial = new CraftSimulator(context).CreateInitial();
+        var options = SolverOptions.ForLive() with { Goal = SolverGoal.FromCraft(craft), AllowStochastic = false };
+        var result = new SolverRouter().Solve(context, initial, options);
+        Assert.True(SirenCraftCraftSolver.IsLiveKernelStep(result), result.Reason);
+        Assert.Equal(CraftAction.Reflect, result.RecommendedAction);
+        Assert.Equal(19600, result.LiveGoalQuality);
+    }
+
     [Fact]
     public void CosmicLive_HardenedBoard36207_StartsWithMandatoryQuality()
     {

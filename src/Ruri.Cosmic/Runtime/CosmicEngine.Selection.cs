@@ -386,7 +386,11 @@ public sealed partial class CosmicEngine
             && _game.IsUnlocked(UnlockKind.MateriaExtraction) && mission.Rank < 6)
             _queue.Enqueue("接取前精炼", ExtractOnce);
 
-        if (!reroll)
+        // Fisher missions must be reached before accepting: the mission timer starts on
+        // accept, and the fish loop has to cast at the mission water (user report
+        // 2026-12-31: a reroll accepted a fishing mission far from the spot, then the
+        // pre-accept travel timed out on the re-pick). Other kinds travel in their loop.
+        if (!reroll || (mission.HasFisherJob && !mission.HasCrafterJob))
             _queue.Enqueue("前往任务地点", () => MoveForMission(mission), TimeSpan.FromMinutes(10));
         _queue.Enqueue("切换职业", () => SwitchJobStep(mission.FirstJob, 500));
         if (Config.Safety.AcceptDelay && Config.Safety.AcceptDelayMs > 0)
@@ -545,7 +549,12 @@ public sealed partial class CosmicEngine
         {
             if (m.GatherMarkerId == 0 && !m.IsCritical)
             {
+                // Same fail-closed contract as the fisher branch below: without route
+                // data the mission would be accepted and only then handed to manual.
                 Unsupported.Add(m.Id);
+                _log.Info($"任务 {m} 没有采集区域数据，不再接取，重新选择。");
+                _queue.Clear();
+                SetState(CosmicState.PickMission);
                 return StepStatus.Done;
             }
 
@@ -568,7 +577,13 @@ public sealed partial class CosmicEngine
         {
             if (m.GatherMarkerId == 0 && !m.IsCritical)
             {
+                // Fail closed: do not walk on into the job switch and the accept — an
+                // accepted mission without spot data would only be handed to manual mode
+                // after its timer already started (user report 2026-12-31).
                 Unsupported.Add(m.Id);
+                _log.Info($"任务 {m} 没有钓鱼区域数据，不再接取，重新选择。");
+                _queue.Clear();
+                SetState(CosmicState.PickMission);
                 return StepStatus.Done;
             }
 

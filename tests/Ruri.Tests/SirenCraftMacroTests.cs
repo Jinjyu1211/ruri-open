@@ -66,7 +66,8 @@ public sealed class SirenCraftMacroTests
         var result = await new SolverRouter().SolveMacroAsync(context, state, options, default);
         if (initial == 0)
         {
-            Assert.True(result.NominalQualityUpperBound < 21200, $"bound={result.NominalQualityUpperBound}");
+            Assert.True(result.NominalQualityUpperBound < 21200,
+                $"bound={result.NominalQualityUpperBound}, status={result.Status}, algo={result.Trace.Algorithm}, reason={result.Reason}, replay={result.ReplayedQuality}");
             Assert.InRange(result.ReplayedQuality!.Value, 1, result.NominalQualityUpperBound!.Value);
         }
         Assert.Equal(SolverStatus.Solved, result.Status);

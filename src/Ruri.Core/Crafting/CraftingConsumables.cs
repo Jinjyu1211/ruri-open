@@ -360,3 +360,49 @@ public static class CraftingConsumableSelector
             .ThenByDescending(candidate => candidate.ItemId)
             .FirstOrDefault();
 }
+
+/// <summary>One kind's resolved plan: use this item, or the requirement is already met.</summary>
+/// <param name="ToUse">Item to consume; null when satisfied, disabled, or nothing available.</param>
+/// <param name="ActiveCandidate">Catalog candidate for the currently active buff, if any.</param>
+/// <param name="Enabled">The preference is not disabled.</param>
+/// <param name="Satisfied">Enabled and the active buff already matches the preference.</param>
+/// <param name="HasActiveBuff">Any crafting buff of this kind is active (raw observation).</param>
+public sealed record CraftingConsumableDecision(
+    CraftingConsumableCandidate? ToUse,
+    CraftingConsumableCandidate? ActiveCandidate,
+    bool Enabled,
+    bool Satisfied,
+    bool HasActiveBuff);
+
+/// <summary>
+/// Per-kind readiness rule for starting a craft with configured food/medicine. An active
+/// buff satisfies the preference only when it matches what is configured — in Specific
+/// mode the buff must be the chosen item with the chosen quality, in Auto mode any
+/// crafting buff of that kind counts. Otherwise the item is selected from the bags, and
+/// null there means the kind cannot be ensured: the caller must not silently start
+/// unbuffed (2026-12-31 user report: the craft started right after the food while the
+/// configured medicine was never drunk).
+/// </summary>
+public static class CraftingConsumableRequirement
+{
+    public static CraftingConsumableDecision Resolve(
+        CraftingConsumableKind kind,
+        CraftingConsumablePreference preference,
+        CraftingConsumableCandidate? activeBuff,
+        IReadOnlyList<CraftingConsumableCandidate> available,
+        PlayerCraftingStats stats)
+    {
+        if (preference.IsDisabled)
+            return new CraftingConsumableDecision(null, null, Enabled: false, Satisfied: true, HasActiveBuff: false);
+
+        var satisfied = activeBuff is not null && Matches(activeBuff, preference);
+        var toUse = satisfied
+            ? null
+            : CraftingConsumableSelector.Select(available, kind, stats, preference);
+        return new CraftingConsumableDecision(toUse, activeBuff, Enabled: true, Satisfied: satisfied, HasActiveBuff: activeBuff is not null);
+    }
+
+    /// <summary>Auto mode accepts any crafting buff of the kind; Specific mode the exact item+quality.</summary>
+    public static bool Matches(CraftingConsumableCandidate active, CraftingConsumablePreference preference)
+        => preference.Mode == CraftingConsumableChoiceMode.Auto || preference.Accepts(active);
+}

@@ -535,7 +535,9 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
         var lowest = Math.Max(0, craft.RequiredQuality);
         // Cap the number of value-net evaluations, not wall time: under full-suite CPU load a
         // short wall-clock budget would abort the same search that succeeds on an idle machine.
-        const long MaxStates = 5_000_000;
+        // 0.1.6 MacroExact explores several million states before its first full pass;
+        // a wall-clock budget would abort under CPU load, so cap evaluations instead.
+        const long MaxStates = 40_000_000;
         try
         {
             var spec = BuildSpec(context, options)
@@ -651,6 +653,9 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
         }
         return actions;
     }
+
+    /// <summary>Public view of the Ruri → SirenCraft action mapping (for JSONL exports).</summary>
+    public static SC.CraftAction SirenCraftActionOf(CraftAction action) => ToSirenCraftAction(action);
 
     private static SC.CraftAction ToSirenCraftAction(CraftAction action) => action switch
     {

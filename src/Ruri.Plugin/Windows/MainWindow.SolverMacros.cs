@@ -22,7 +22,7 @@ namespace Ruri.Windows;
 public sealed partial class MainWindow
 {
     private static string SirenCraftKernelLabel
-        => $"SirenCraft 0.1.5（expert.net · {(int)SCS.Knob.Depth.Of(SolverRouter.SirenCraftTuning)} 层期望搜索）";
+        => $"SirenCraft 0.1.6（expert.net · {(int)SCS.Knob.Depth.Of(SolverRouter.SirenCraftTuning)} 层期望搜索）";
 
     private string _solverItemSearch = string.Empty;
     private DebouncedSearch<ItemCatalogEntry>? _solverItemSearchQuery;

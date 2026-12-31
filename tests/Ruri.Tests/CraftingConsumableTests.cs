@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Ruri.Adapters.Dalamud;
 using Ruri.Core.Crafting;
 using Xunit;
 
@@ -220,5 +221,79 @@ public sealed class CraftingConsumableTests
         Assert.Null(CraftingConsumableSelector.Select(
             [Food(1, true, 90)], CraftingConsumableKind.Food, SelectStats, CraftingConsumablePreference.Off));
         Assert.False(new Ruri.Core.Models.PluginConfiguration().ConsumablesChosen);
+    }
+
+    // ---- PrepareAsync gating (CraftingConsumableRequirement.Resolve) ----
+    // 2026-12-31 user report: the craft started after the food while the configured
+    // medicine was never ensured. An active buff must only satisfy the preference when
+    // it actually matches it, and an enabled kind with nothing usable must fail the
+    // preparation instead of silently starting unbuffed.
+
+    [Fact]
+    public void ResolveKind_DisabledSkipsEverything()
+    {
+        var decision = CraftingConsumableRequirement.Resolve(
+            CraftingConsumableKind.Medicine, CraftingConsumablePreference.Off,
+            Food(1, true, 90), [Food(1, true, 90)], SelectStats);
+
+        Assert.False(decision.Enabled);
+        Assert.True(decision.Satisfied);
+        Assert.Null(decision.ToUse);
+    }
+
+    [Fact]
+    public void ResolveKind_AutoAcceptsAnyActiveBuffOfTheKind()
+    {
+        var decision = CraftingConsumableRequirement.Resolve(
+            CraftingConsumableKind.Medicine, new CraftingConsumablePreference(),
+            Food(9, false, 10), [Food(1, true, 90)], SelectStats);
+
+        Assert.True(decision.Satisfied);
+        Assert.Null(decision.ToUse);
+    }
+
+    [Fact]
+    public void ResolveKind_SpecificRejectsActiveBuffOfAnotherItem_AndUsesConfigured()
+    {
+        var configured = Food(1, false, 20);
+        var preference = new CraftingConsumablePreference { Mode = CraftingConsumableChoiceMode.Specific, ItemId = 1 };
+
+        var decision = CraftingConsumableRequirement.Resolve(
+            CraftingConsumableKind.Food, preference,
+            Food(9, false, 10), [configured], SelectStats);
+
+        Assert.False(decision.Satisfied);
+        Assert.Same(configured, decision.ToUse);
+    }
+
+    [Fact]
+    public void ResolveKind_SpecificHqOnlyRejectsNqBuff_AndPicksHqFromBags()
+    {
+        var nq = Food(1, false, 20);
+        var hq = Food(1, true, 25);
+        var preference = new CraftingConsumablePreference
+        {
+            Mode = CraftingConsumableChoiceMode.Specific,
+            ItemId = 1,
+            Quality = CraftingConsumableQuality.HqOnly,
+        };
+
+        var decision = CraftingConsumableRequirement.Resolve(
+            CraftingConsumableKind.Food, preference, nq, [nq, hq], SelectStats);
+
+        Assert.False(decision.Satisfied);
+        Assert.Same(hq, decision.ToUse);
+    }
+
+    [Fact]
+    public void ResolveKind_EnabledWithoutBuffOrStock_StaysUnsatisfiedForFailure()
+    {
+        var decision = CraftingConsumableRequirement.Resolve(
+            CraftingConsumableKind.Medicine, new CraftingConsumablePreference(),
+            activeBuff: null, available: [], SelectStats);
+
+        Assert.True(decision.Enabled);
+        Assert.False(decision.Satisfied);
+        Assert.Null(decision.ToUse);
     }
 }

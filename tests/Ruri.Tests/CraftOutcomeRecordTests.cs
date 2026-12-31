@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Ruri.Core.Crafting;
 using Ruri.Core.Models;
 using Ruri.Crafting.Execution;
@@ -9,6 +10,8 @@ using Ruri.Crafting.Rules;
 using Ruri.Crafting.Simulation;
 using Ruri.Crafting.Solvers;
 using Xunit;
+using SC = SirenCraft.Core;
+using SCS = SirenCraft.Solver;
 
 namespace Ruri.Tests;
 
@@ -212,6 +215,97 @@ public sealed class CraftOutcomeRecordTests
             Assert.Equal(step.After.RemainingCP, replay.RemainingCP);
         }
         Assert.Equal(current, replay);
+    }
+
+    [Fact]
+    public void JsonlExport_ProducesCraftRecordReadableBySirenCraftTools()
+    {
+        var craft = new CraftState
+        {
+            ItemId = 46038,
+            RecipeId = 37825,
+            StatCraftsmanship = 4278,
+            StatControl = 4124,
+            StatCP = 708,
+            StatLevel = 100,
+            CraftLevel = 100,
+            CraftDurability = 80,
+            CraftProgress = 20000,
+            CraftQualityMax = 12000,
+            CraftProgressDivider = 170,
+            CraftQualityDivider = 150,
+            CraftProgressModifier = 90,
+            CraftQualityModifier = 75,
+            CanHq = true,
+            Specialist = true,
+            UnlockedManipulation = true,
+        };
+        var simulator = new CraftSimulator(CraftContext.CreateDefault(craft));
+        var trace = new CraftOutcomeTrace();
+        var current = simulator.CreateInitial(0);
+        trace.CaptureSetup(craft, current, "SirenCraft", "7.x");
+        var plan = new[] { CraftAction.MuscleMemory, CraftAction.BasicTouch };
+        foreach (var action in plan)
+        {
+            trace.BeginStep(current, action, "SirenCraft: 测试");
+            current = simulator.SimulateDeterministic(current, action).State;
+            trace.CompleteStep(current);
+        }
+
+        var last = trace.Steps[^1].After!;
+        Assert.True(last.Quality > 0, $"s0: p={trace.Steps[0].After?.Progress} d={trace.Steps[0].After?.Durability}; s1: q={last.Quality} p={last.Progress}");
+        var completed = last.Progress >= craft.CraftProgress;
+        var record = new CraftOutcomeRecord
+        {
+            Success = completed,
+            Source = "制作笔记接管",
+            RecipeId = craft.RecipeId,
+            ItemId = craft.ItemId,
+            Steps = plan.Length,
+            Progress = last.Progress,
+            MaxProgress = craft.CraftProgress,
+            Quality = last.Quality,
+            MaxQuality = craft.CraftQualityMax,
+            Setup = trace.Setup,
+            StepLog = trace.Steps,
+        };
+
+        var mapped = CraftOutcomeJsonl.ToCraftRecord(record, "Ruri 测试", null);
+        var expectedOutcome = completed
+            ? SC.CraftOutcome.Completed
+            : record.Progress >= record.MaxProgress && record.MaxProgress > 0
+                ? SC.CraftOutcome.BelowRequirement
+                : SC.CraftOutcome.Broken;
+        Assert.Equal(37825, mapped.Recipe);
+        Assert.Equal(100, mapped.Level);
+        Assert.Equal(4278, mapped.Craftsmanship);
+        Assert.Equal(4124, mapped.Control);
+        Assert.Equal(708, mapped.Cp);
+        Assert.True(mapped.Specialist);
+        Assert.Equal(expectedOutcome, mapped.Outcome);
+        Assert.Equal(SCS.Aim.Best, mapped.Goal);
+        Assert.Equal("Ruri 测试", mapped.App);
+        Assert.False(mapped.Auto);
+        Assert.Equal(2, mapped.Steps.Count);
+        Assert.Equal(SC.CraftAction.MuscleMemory, mapped.Steps[0].Action);
+        Assert.Equal(SC.CraftAction.BasicTouch, mapped.Steps[1].Action);
+        Assert.True(mapped.Steps[1].Quality > 0);
+        Assert.Equal(last.Quality, mapped.Quality);
+        Assert.Equal(craft.CraftQualityMax, mapped.MaxQuality);
+
+        // SirenCraft 工具按行读回：序列化 → CraftLog.Read 必须无损往返（JSON 文本一致）。
+        var path = Path.Combine(Path.GetTempPath(), "ruri-jsonl-export-" + Guid.NewGuid().ToString("N") + ".jsonl");
+        try
+        {
+            var line = JsonSerializer.Serialize(mapped, SCS.SolveService.Json);
+            File.WriteAllText(path, line);
+            var roundTrip = Assert.Single(SCS.CraftLog.Read(path));
+            Assert.Equal(line, JsonSerializer.Serialize(roundTrip, SCS.SolveService.Json));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
     }
 
     private static CraftOutcomeRecord Success(int steps, double seconds) => new()
