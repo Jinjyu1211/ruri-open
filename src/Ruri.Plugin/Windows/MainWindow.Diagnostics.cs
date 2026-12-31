@@ -11,7 +11,7 @@ namespace Ruri.Windows;
 // 诊断: 状态 (system health + integrations), JSON tools and the offline solver preview.
 public sealed partial class MainWindow
 {
-    private static readonly string[] DiagnosticsTabLabels = ["状态", "JSON", "求解器"];
+    private static readonly string[] DiagnosticsTabLabels = ["状态", "JSON", "求解器", "制作记录"];
     private int _diagnosticsTab;
 
     private void DrawDiagnosticsPage()
@@ -20,7 +20,7 @@ public sealed partial class MainWindow
             "##diagnosticsTabs",
             DiagnosticsTabLabels,
             _diagnosticsTab,
-            width: MathF.Min(ImGui.GetContentRegionAvail().X, LuminTheme.S(360)));
+            width: MathF.Min(ImGui.GetContentRegionAvail().X, LuminTheme.S(440)));
         if (chosen is { } tab)
             _diagnosticsTab = tab;
         LuminLayout.Gap(LuminTheme.SpaceS);
@@ -32,6 +32,9 @@ public sealed partial class MainWindow
                 break;
             case 2:
                 DrawSolverPreview();
+                break;
+            case 3:
+                DrawCraftOutcomes();
                 break;
             default:
                 DrawDiagnosticStatusDashboard();

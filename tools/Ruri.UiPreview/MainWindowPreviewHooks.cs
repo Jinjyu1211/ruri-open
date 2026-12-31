@@ -98,6 +98,19 @@ public sealed partial class MainWindow
 
     internal void PreviewSetStatus(string message) => _statusMessage = message;
 
+    internal void PreviewSelectCraftOutcome(int outcomeIndex, int stepIndex = -1)
+    {
+        EnsureCraftOutcomesLoaded();
+        _craftOutcomeSelected = outcomeIndex;
+        _craftOutcomeStepSelected = stepIndex;
+    }
+
+    internal void PreviewFoldCraftOutcomeSections(bool expanded)
+    {
+        foreach (var key in _craftOutcomeSections.Keys.ToArray())
+            _craftOutcomeSections[key] = expanded;
+    }
+
     internal void PreviewPurchaseConfirmation()
     {
         var items = new[]

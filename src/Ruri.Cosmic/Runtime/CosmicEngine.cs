@@ -266,6 +266,11 @@ public sealed partial class CosmicEngine
         _forcedAbandon = false;
         _masterTabMissing = false;
         _craftFailures = 0;
+        _confirmedProducts.Clear();
+        _pendingProductCount = 0;
+        _craftResultPending = false;
+        _collectableItem = 0;
+        _collectableMission = 0;
         _shopRetryAt = DateTime.MinValue;
         ResetJobSwitch();
         ResetLeftover();

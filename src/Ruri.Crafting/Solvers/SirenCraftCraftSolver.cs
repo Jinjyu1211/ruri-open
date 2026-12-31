@@ -39,6 +39,16 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
 
     private static readonly ConcurrentDictionary<AdvisorKey, SCS.Advisor> Advisors = new();
 
+    /// <summary>Active SirenCraft 0.1.5 user tuning; null fields follow upstream defaults.</summary>
+    public static SCS.Tuning Tuning { get; private set; } = new();
+
+    /// <summary>Applies user tuning shared by every SolverRouter instance and drops stale advisors.</summary>
+    public static void SetTuning(SCS.Tuning? tuning)
+    {
+        Tuning = tuning ?? new SCS.Tuning();
+        ClearAdvisorCache();
+    }
+
     /// <summary>Number of cached per-character/per-recipe advisors (cleared by the UI).</summary>
     public static int AdvisorCacheCount => Advisors.Count;
 
@@ -324,13 +334,17 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
         // A regular HQ item uses SirenCraft's Aim.Best utility (HQ curve plus
         // completion value). Keep the separate ladder for mission score floors.
         var hqBest = adaptive && UsesOrdinaryBest(craft, options);
+        var tuning = Tuning;
         var key = new AdvisorKey(
             craft.RecipeId, craft.StatCraftsmanship, craft.StatControl, craft.StatCP, craft.StatLevel,
             craft.Specialist, craft.UnlockedManipulation, craft.HasEnhancedGoodCondition, craft.ConditionFlags,
             craft.IsExpert, craft.CraftProgress, craft.CraftQualityMax, craft.CraftDurability, craft.RequiredQuality,
-            top, spec.MinimumQuality, adaptive, spec.BaseProgress, spec.BaseQuality, hqBest, craft.CraftLevel, spec.MaterialMiracleCharges, spec.SteadyHandCharges);
+            top, spec.MinimumQuality, adaptive, spec.BaseProgress, spec.BaseQuality, hqBest, craft.CraftLevel,
+            spec.MaterialMiracleCharges, spec.SteadyHandCharges,
+            tuning.Pace, tuning.SafeBelow, tuning.TimedPace, tuning.Depth);
         return Advisors.GetOrAdd(key, _ => new SCS.Advisor(planner, BuildRecipe(craft, spec), spec, top,
-            depth: 2, topOnly: !hqBest, qualityFloor: adaptive && !hqBest ? spec.MinimumQuality : null));
+            depth: (int)SCS.Knob.Depth.Of(tuning), topOnly: !hqBest, tuning: tuning,
+            qualityFloor: adaptive && !hqBest ? spec.MinimumQuality : null));
     }
 
     private static SC.CraftSpec BuildSpec(CraftContext context, SolverOptions options)
@@ -525,7 +539,8 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
         try
         {
             var spec = BuildSpec(context, options)
-                .With(miracles: state.MaterialMiracleLeft, steadyHands: state.SteadyHandLeft);
+                .With(miracles: state.MaterialMiracleLeft, steadyHands: state.SteadyHandLeft,
+                    timePrice: Tuning.Pace is null ? null : SCS.Knob.Pace.Of(Tuning));
             var macro = new SCS.MacroSolver(Kernel.Value!, spec, ToCraftState(state), guard: true);
             var plan = macro.Solve(top, lowest, width: 96, most: 48,
                 progress: p =>
@@ -583,6 +598,13 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
         return sc == SC.CraftAction.None
             ? (CraftRuleset.Current.TryGet(action, out var definition) ? definition.Name : action.ToString())
             : SC.ActionInfo.Of(sc).Name;
+    }
+
+    /// <summary>Standard in-game macro wait (in 0.1s ticks) for one action; 0 if unmapped.</summary>
+    public static int MacroWait(CraftAction action)
+    {
+        var sc = ToSirenCraftAction(action);
+        return sc == SC.CraftAction.None ? 0 : SC.ActionInfo.Of(sc).MacroWait;
     }
 
     /// <summary>Renders one action as an in-game macro command with the standard wait.</summary>
@@ -691,5 +713,7 @@ public sealed class SirenCraftCraftSolver : IDynamicCraftSolver
         uint RecipeId, int Craftsmanship, int Control, int Cp, int Level,
         bool Specialist, bool Manipulation, bool EnhancedGood, ushort ConditionFlags,
         bool Expert, int MaxProgress, int MaxQuality, int MaxDurability, int RequiredQuality,
-        int Top, int Floor, bool Adaptive, int BaseProgress, int BaseQuality, bool HqBest, int RecipeLevel, int Miracles, int Hands);
+        int Top, int Floor, bool Adaptive, int BaseProgress, int BaseQuality, bool HqBest, int RecipeLevel,
+        int Miracles, int Hands,
+        float? Pace, float? SafeBelow, float? TimedPace, float? Depth);
 }

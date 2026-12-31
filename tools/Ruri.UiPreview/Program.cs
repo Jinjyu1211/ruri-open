@@ -8,10 +8,12 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using Ruri.Core.Crafting;
 using Ruri.Core.Execution;
+using Ruri.Core.Interfaces;
 using Ruri.Core.Market;
 using Ruri.Core.Models;
 using Ruri.Core.Modes;
 using Ruri.Core.Safety;
+using Ruri.Crafting.Solvers;
 using Ruri.Planning;
 using Ruri.Ui.Lumin;
 using Ruri.UiPreview.Fakes;
@@ -241,6 +243,19 @@ internal static class Scenes
         new("14b-settings-interface", (gui, w, h) => MainScene(gui, w, h, (window, _) => window.PreviewNavigate(12, settingsTab: 6))),
         new("15-diagnostics", (gui, w, h) => MainScene(gui, w, h, (window, _) => window.PreviewNavigate(13, diagnosticsTab: 0)),
             [("desktop", 1100, 720), ("tall", 1100, 1100), ("min", 720, 520)]),
+        new("15b-craft-outcomes", (gui, w, h) => MainScene(gui, w, h, (window, host) =>
+        {
+            SeedCraftOutcomes(host);
+            window.PreviewNavigate(13, diagnosticsTab: 3);
+            window.PreviewSelectCraftOutcome(0, 2);
+        }), [("desktop", 1100, 720), ("tall", 1100, 1100), ("full", 1100, 1900)]),
+        new("15c-craft-outcomes-folded", (gui, w, h) => MainScene(gui, w, h, (window, host) =>
+        {
+            SeedCraftOutcomes(host);
+            window.PreviewNavigate(13, diagnosticsTab: 3);
+            window.PreviewSelectCraftOutcome(0, 2);
+            window.PreviewFoldCraftOutcomeSections(false);
+        }), [("desktop", 1100, 720)]),
         new("22-cosmic", (gui, w, h) => MainScene(gui, w, h, (window, _) => window.PreviewNavigate(5))),
         new("23-leveling", (gui, w, h) => MainScene(gui, w, h, (window, _) => window.PreviewNavigate(6)),
             [("tall", 1100, 1500), ("min", 720, 520)]),
@@ -362,7 +377,7 @@ internal static class Scenes
             window.PreviewSelectItem(SampleData.Hammer);
             window.PreviewSolve();
             window.PreviewNavigate(13, diagnosticsTab: 2);
-        })),
+        }), [("desktop", 1100, 720), ("tall", 1100, 1250)]),
         new("20-craft-progress", CraftProgress, [("desktop", 420, 560)]),
         new("21-gallery", Gallery.Build, [("desktop", 1100, 900)]),
         new("25-task-overlay", TaskOverlay, [("desktop", 380, 560)]),
@@ -372,6 +387,129 @@ internal static class Scenes
     {
         host.Progression = new Ruri.ProgressionRuns.ProgressionHub();
         host.CompletedQuests = new HashSet<uint> { Ruri.Ui.Policy.FeatureCatalog.CollectablesQuest, Ruri.Ui.Policy.FeatureCatalog.FirmamentQuest };
+    }
+
+    private static void SeedCraftOutcomes(FakeHost host)
+    {
+        var now = DateTimeOffset.UtcNow;
+        CraftOutcomeStepState State(int index, CraftCondition condition, int progress, int quality,
+            int durability, int cp, int iq = 0, int innovation = 0, int veneration = 0,
+            int wasteNot = 0, int manipulation = 0, int steady = 0) => new()
+            {
+                Index = index,
+                Condition = condition,
+                Progress = progress,
+                Quality = quality,
+                Durability = durability,
+                RemainingCP = cp,
+                InnerQuietStacks = iq,
+                InnovationSteps = innovation,
+                VenerationSteps = veneration,
+                WasteNotSteps = wasteNot,
+                ManipulationSteps = manipulation,
+                SteadyHandLeft = steady,
+                SteadyHandSteps = steady,
+            };
+
+        CraftOutcomeStep Step(int index, CraftAction action, string decision, double elapsed,
+            CraftOutcomeStepState before, CraftOutcomeStepState after) => new()
+            {
+                Index = index,
+                StepNumber = before.Index,
+                Action = action,
+                ActionName = SirenCraftCraftSolver.ActionChineseName(action),
+                Decision = decision,
+                ElapsedSeconds = elapsed,
+                MacroWait = SirenCraftCraftSolver.MacroWait(action),
+                Before = before,
+                After = after,
+            };
+
+        var sampleSetup = new CraftOutcomeSetup
+        {
+            Kernel = "SirenCraft",
+            Ruleset = "7.x",
+            CrafterLevel = 100,
+            Craftsmanship = 4278,
+            Control = 4124,
+            CP = 708,
+            Specialist = true,
+            ManipulationUnlocked = true,
+            EnhancedGood = true,
+            CraftLevel = 100,
+            CraftDurability = 80,
+            CraftProgress = 6600,
+            CraftQualityMax = 12000,
+            CraftProgressDivider = 130,
+            CraftProgressModifier = 90,
+            CraftQualityDivider = 115,
+            CraftQualityModifier = 80,
+            CanHq = true,
+            ConditionFlags = 0,
+            RequiredQuality = 0,
+            InitialState = State(1, CraftCondition.Normal, 0, 0, 80, 708),
+        };
+
+        var sampleSteps = new List<CraftOutcomeStep>
+        {
+            Step(1, CraftAction.MuscleMemory, "SirenCraft: 起手 300% 进度", 1.3,
+                State(1, CraftCondition.Normal, 0, 0, 80, 708),
+                State(2, CraftCondition.Normal, 0, 0, 70, 693)),
+            Step(2, CraftAction.InnerQuiet, "SirenCraft: 积攒内静", 2.6,
+                State(2, CraftCondition.Normal, 0, 0, 70, 693),
+                State(3, CraftCondition.Good, 0, 0, 65, 687, iq: 1)),
+            Step(3, CraftAction.Innovation, "SirenCraft: 球色 Good，先开创新", 3.9,
+                State(3, CraftCondition.Good, 0, 0, 65, 687, iq: 1),
+                State(4, CraftCondition.Normal, 0, 0, 60, 681, iq: 1, innovation: 4)),
+            Step(4, CraftAction.PreciseTouch, "SirenCraft: Good + 创新高品质效率", 5.4,
+                State(4, CraftCondition.Good, 0, 0, 60, 681, iq: 1, innovation: 4),
+                State(5, CraftCondition.Normal, 0, 1460, 50, 673, iq: 2, innovation: 3)),
+            Step(5, CraftAction.MastersMend, "SirenCraft: 回复耐久", 7.0,
+                State(5, CraftCondition.Normal, 0, 1460, 50, 673, iq: 2, innovation: 3),
+                State(6, CraftCondition.Normal, 0, 1460, 70, 653, iq: 2, innovation: 2)),
+            Step(6, CraftAction.RefinedTouch, "SirenCraft: 内静叠层", 8.5,
+                State(6, CraftCondition.Normal, 0, 1460, 70, 653, iq: 2, innovation: 2),
+                State(7, CraftCondition.Normal, 0, 2890, 60, 632, iq: 3, innovation: 1)),
+        };
+
+        CraftOutcomeRecord Entry(int minutesAgo, bool success, ItemCatalogEntry item, uint recipeId,
+            int steps, double seconds, string? reason = null, string source = "订单自动制作",
+            int progress = 0, int maxProgress = 0, int quality = 0, int maxQuality = 0,
+            CraftOutcomeSetup? setup = null, List<CraftOutcomeStep>? stepLog = null)
+            => new()
+            {
+                OccurredUtc = now.AddMinutes(-minutesAgo),
+                Success = success,
+                Source = source,
+                RecipeId = recipeId,
+                ItemId = item.ItemId,
+                ItemName = item.Name,
+                Steps = steps,
+                DurationSeconds = seconds,
+                Progress = progress,
+                MaxProgress = maxProgress,
+                Quality = quality,
+                MaxQuality = maxQuality,
+                FailureReason = reason,
+                Setup = setup,
+                StepLog = stepLog ?? [],
+            };
+
+        host.CraftOutcomes.Clear();
+        host.CraftOutcomes.AddRange(
+        [
+            Entry(2, true, SampleData.Hammer, 35001, 21, 47.3, progress: 6600, maxProgress: 6600,
+                quality: 12000, maxQuality: 12000, setup: sampleSetup, stepLog: sampleSteps),
+            Entry(6, false, SampleData.Ring3, 35024, 0, 0,
+                "制作前检查未通过（材料未消耗）：按当前属性品质最多约 16184，达不到要求"),
+            Entry(11, true, SampleData.Ingot, 35010, 14, 31.8, progress: 3900, maxProgress: 3900, quality: 7400, maxQuality: 8200),
+            Entry(18, false, SampleData.Lumber, 35018, 0, 0,
+                "制作职业或属性未就绪，未接管：作业精度 / 加工精度 / CP 读取为 0", source: "制作笔记接管"),
+            Entry(24, true, SampleData.Cloth, 35021, 18, 40.1, progress: 5800, maxProgress: 5800, quality: 10900, maxQuality: 11000),
+            Entry(31, false, SampleData.Potion, 35031, 7, 16.2,
+                "制作停止，紧急停止已触发", progress: 1200, maxProgress: 4900, quality: 800, maxQuality: 9000),
+            Entry(45, true, SampleData.Ring, 35012, 16, 36.9, progress: 5100, maxProgress: 5100, quality: 9800, maxQuality: 9800),
+        ]);
     }
 
     private static void SeedCards(FakeHost host, MainWindow window)

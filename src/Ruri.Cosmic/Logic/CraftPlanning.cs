@@ -20,7 +20,7 @@ public readonly record struct CraftDecision(CraftDecisionKind Kind, CraftRecipeI
 /// <summary>What to craft next for a crafting mission, using real per-craft ingredient amounts.</summary>
 public static class CraftPlanner
 {
-    public static CraftDecision Next(MissionInfo m, Func<uint, int> held)
+    public static CraftDecision Next(MissionInfo m, Func<uint, int> held, Func<uint, int>? productCount = null)
     {
         if (m.Products.Count == 0)
             return CraftDecision.Nothing;
@@ -51,7 +51,7 @@ public static class CraftPlanner
 
         foreach (var p in m.Products)
         {
-            var gap = p.Required - held(p.ItemId);
+            var gap = p.Required - (productCount ?? held)(p.ItemId);
             if (gap <= 0)
                 continue;
             var craftable = p.CraftableCount(held);

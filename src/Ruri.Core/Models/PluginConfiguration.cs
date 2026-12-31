@@ -475,6 +475,9 @@ public sealed partial class PluginConfiguration
 
     /// <summary>Relic tools: stop before buying scrip materials beyond what the bag holds.</summary>
     public bool RelicToolBuyMaterials { get; set; } = true;
+
+    /// <summary>User-adjusted SirenCraft 0.1.5 solver parameters (null = upstream default).</summary>
+    public SirenCraftTuningSettings SirenCraftTuning { get; set; } = new();
 }
 
 /// <summary>Colour theme of the Ruri windows. Persisted as a number; Dark is the default.</summary>

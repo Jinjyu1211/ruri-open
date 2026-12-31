@@ -471,6 +471,9 @@ public sealed partial class CosmicEngine
             _nodes.Reset();
             _skillUses.Reset();
             _gatherProfileWaitDone = false;
+            _confirmedProducts.Clear();
+            _pendingProductCount = 0;
+            _collectableItem = 0;
             _craftAimed = false;
             _craftTopTarget = true;
             _outOfMaterialsSince = null;

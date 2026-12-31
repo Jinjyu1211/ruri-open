@@ -13,6 +13,7 @@ using Ruri.Crafting.Simulation;
 using Ruri.Crafting.Solvers;
 using Ruri.Ui.Lumin;
 using Ruri.Ui.Policy;
+using SCS = SirenCraft.Solver;
 
 namespace Ruri.Windows;
 
@@ -20,7 +21,8 @@ namespace Ruri.Windows;
 // and local macro cache management. Everything here is offline simulation; no game actions.
 public sealed partial class MainWindow
 {
-    private const string SirenCraftKernelLabel = "SirenCraft（expert.net · 2 层期望搜索）";
+    private static string SirenCraftKernelLabel
+        => $"SirenCraft 0.1.5（expert.net · {(int)SCS.Knob.Depth.Of(SolverRouter.SirenCraftTuning)} 层期望搜索）";
 
     private string _solverItemSearch = string.Empty;
     private DebouncedSearch<ItemCatalogEntry>? _solverItemSearchQuery;

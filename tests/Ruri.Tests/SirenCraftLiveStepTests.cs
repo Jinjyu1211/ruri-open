@@ -11,6 +11,25 @@ namespace Ruri.Tests;
 public sealed class SirenCraftLiveStepTests
 {
     [Fact]
+    public void CosmicLive_HardenedBoard36207_StartsWithMandatoryQuality()
+    {
+        var craft = SolverFixtures.ExpertConditionRecipe with
+        {
+            RecipeId = 36207, ItemId = 48263, ClassJobId = 8, CanHq = false,
+            StatCraftsmanship = 5843, StatControl = 5568, StatCP = 664, Specialist = false,
+            CraftLevel = 100, CraftDurability = 20, CraftProgress = 4700, CraftQualityMax = 14900,
+            CraftProgressDivider = 180, CraftQualityDivider = 180, ConditionFlags = 995,
+            RequiredQuality = 14900, LiveQualityTarget = 14900,
+        };
+        var context = CraftContext.CreateDefault(craft);
+        var initial = new CraftSimulator(context).CreateInitial();
+        var options = SolverOptions.ForLive() with { Goal = SolverGoal.FromCraft(craft), AllowStochastic = true };
+        var result = new SolverRouter().Solve(context, initial, options);
+        Assert.True(SirenCraftCraftSolver.IsLiveKernelStep(result), result.Reason);
+        Assert.Equal(14900, result.LiveGoalQuality);
+    }
+
+    [Fact]
     public void LiveRequest_ReturnsOneVerifiedKernelAction_NotAHeuristicPlan()
     {
         var craft = SolverFixtures.LowLevelNormalRecipe;

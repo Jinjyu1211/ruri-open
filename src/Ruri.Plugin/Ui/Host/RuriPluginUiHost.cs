@@ -141,6 +141,11 @@ internal sealed class RuriPluginUiHost(RuriPlugin plugin) : IRuriUiHost
     public IReadOnlyList<SolverMacroEntry> LoadSolverMacros() => plugin.LoadSolverMacros();
     public void SaveSolverMacros(IReadOnlyList<SolverMacroEntry> macros) => plugin.SaveSolverMacros(macros);
 
+    public IReadOnlyList<CraftOutcomeRecord> LoadCraftOutcomes() => plugin.LoadCraftOutcomes();
+    public void SaveCraftOutcomes(IReadOnlyList<CraftOutcomeRecord> records) => plugin.SaveCraftOutcomes(records);
+
+    public void ApplySirenCraftTuning(SirenCraftTuningSettings settings) => plugin.ApplySirenCraftTuning(settings);
+
     public IPlayerDeliveryService PlayerDeliveryService => plugin.PlayerDeliveryService;
     public IRetainerListingService RetainerListingService => plugin.RetainerListingService;
 

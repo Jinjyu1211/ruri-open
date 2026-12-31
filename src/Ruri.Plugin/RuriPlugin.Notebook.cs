@@ -104,6 +104,7 @@ public sealed partial class RuriPlugin
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
+                    RecordCraftFailure(recipe.RecipeId, recipe.ItemResultId, ex.Message, "制作笔记接管");
                     await _framework.Run(() => NotebookMessage($"制作停止，{ex.Message}"), ct).ConfigureAwait(false);
                 }
             }))
@@ -113,6 +114,23 @@ public sealed partial class RuriPlugin
     private async Task<string> RunNotebookCraftAsync(CraftRecipe recipe, long? session, CancellationToken ct)
     {
         var id = recipe.RecipeId;
+        var itemId = recipe.ItemResultId;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        // Every pre-execution rejection is a failed craft attempt worth explaining in 诊断.
+        string Fail(string reason)
+        {
+            RecordCraftOutcome(new CraftOutcomeRecord
+            {
+                Success = false,
+                Source = "制作笔记接管",
+                RecipeId = id,
+                ItemId = itemId,
+                FailureReason = reason,
+            });
+            return reason;
+        }
+
         var previous = _craftStateObserver.GetCurrentState();
         if (session == null)
         {
@@ -132,7 +150,7 @@ public sealed partial class RuriPlugin
                     pressed = _craftActionExecutor.StartSelectedRecipe(id);
             }, delayTicks: 1, cancellationToken: ct).ConfigureAwait(false);
             if (!pressed)
-                return "配方已切换或开始制作按钮不可用，请检查材料和制作条件。";
+                return Fail("配方已切换或开始制作按钮不可用，请检查材料和制作条件。");
 
             for (var n = 0; n < 100; n++)
             {
@@ -146,28 +164,31 @@ public sealed partial class RuriPlugin
                 await Task.Delay(100, ct).ConfigureAwait(false);
             }
             if (session == null)
-                return "未观测到新的制作会话，未重复点击。可在制作进度窗手动接管。";
+                return Fail("未观测到新的制作会话，未重复点击。可在制作进度窗手动接管。");
         }
 
         var snapshot = _craftStateObserver.GetCurrentState();
         if (!snapshot.HasUsableStep || snapshot.SessionId != session || snapshot.RecipeId != id
             || snapshot.IsComplete || snapshot.IsAborted || snapshot.IsFailed)
-            return "当前制作已结束或配方发生变化，未接管。";
+            return Fail("当前制作已结束或配方发生变化，未接管。");
         var state = _gameStateProvider.GetState();
         if (state.CurrentClassJobId != recipe.ClassJobId || state.Craftsmanship <= 0
             || state.Control <= 0 || state.MaxCraftingPoints <= 0)
-            return "制作职业或属性未就绪，未接管。";
+            return Fail("制作职业或属性未就绪，未接管。");
         var check = _securityGuard.CheckCanCraft(state with { IsInCrafting = false });
         if (!check.CanProceed)
-            return $"未接管，{check.BlockReason}";
+            return Fail($"未接管，{check.BlockReason}");
         var craft = MainWindow.CreateSolverCraft(recipe, state,
             new PlayerCraftingStats(state.Craftsmanship, state.Control, state.MaxCraftingPoints), 0, live: true)
             with { LiveQualityTarget = recipe.CanHq || recipe.IsCollectable ? recipe.CraftQualityMax : recipe.RequiredQuality };
-        var result = await new CraftingExecutor(_notebookRouter, _logger).ExecuteLiveAsync(
+        var result = await new CraftingExecutor(_notebookRouter, _logger, onOutcome: RecordCraftOutcome).ExecuteLiveAsync(
             craft, 0, _craftActionExecutor, _emergencyStop, ct, closeSessionOnSuccess: false,
             requestedSessionId: session).ConfigureAwait(false);
+        var duration = result.DurationSeconds > 0 ? result.DurationSeconds : clock.Elapsed.TotalSeconds;
+        var steps = result.ActionLog.Count;
         return result.Success
-            ? $"制作完成，进度 {result.FinalStep?.Progress}/{recipe.CraftProgress}，品质 {result.FinalStep?.Quality}/{recipe.CraftQualityMax}。"
-            : $"制作停止，{result.ErrorMessage ?? result.Result.ToString()}";
+            ? $"制作完成，进度 {result.FinalStep?.Progress}/{recipe.CraftProgress}，品质 {result.FinalStep?.Quality}/{recipe.CraftQualityMax}，"
+              + $"{steps} 步，用时 {duration:0.0} 秒。"
+            : $"制作停止，{result.ErrorMessage ?? result.Result.ToString()}（已执行 {steps} 步，用时 {duration:0.0} 秒）";
     }
 }

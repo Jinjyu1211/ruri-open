@@ -269,6 +269,14 @@ internal sealed class FakeHost : IRuriUiHost
     public List<LocalPreset> Presets { get; set; } = SamplePresets();
     public void SavePresets() { }
 
+    public List<CraftOutcomeRecord> CraftOutcomes { get; } = [];
+    public IReadOnlyList<CraftOutcomeRecord> LoadCraftOutcomes() => CraftOutcomes;
+    public void SaveCraftOutcomes(IReadOnlyList<CraftOutcomeRecord> records)
+    {
+        CraftOutcomes.Clear();
+        CraftOutcomes.AddRange(records);
+    }
+
     public IPlayerDeliveryService PlayerDeliveryService { get; } = new FakeDelivery();
     public IRetainerListingService RetainerListingService { get; } = new FakeRetainers();
     public bool AutoTradeConfirmEnabled { get; set; } = true;

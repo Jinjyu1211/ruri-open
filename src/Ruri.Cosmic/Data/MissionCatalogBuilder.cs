@@ -353,10 +353,10 @@ public static class MissionCatalogBuilder
                 return ([], []);
             case 1:
                 return ([ToInfo(ordered[0], NamesNoAmount(row) ? ItemsForGold(row) : RequiredFor(ordered[0], 0))], []);
-            case 2:
+            case 2 when ordered[0].Ingredients.Any(i => i.ItemId == ordered[1].ResultItemId):
             {
                 var main = ToInfo(ordered[0], RequiredFor(ordered[0], 0));
-                var preRequired = ordered[0].Ingredients.Count > 0 ? Math.Max(1, ordered[0].Ingredients[0].Amount) : 1;
+                var preRequired = Math.Max(1, ordered[0].Ingredients.First(i => i.ItemId == ordered[1].ResultItemId).Amount);
                 var pre = ToInfo(ordered[1], preRequired) with
                 {
                     BaseMaterialItemId = ordered[1].Ingredients.Count > 0 ? ordered[1].Ingredients[0].ItemId : 0,

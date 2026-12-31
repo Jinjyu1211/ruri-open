@@ -145,6 +145,9 @@ public interface ICosmicGame
     // Inventory
     int ItemCount(uint itemId);
     int ItemCount(uint itemId, bool hq);
+    int? MissionProductCount(uint itemId) => null;
+    bool HasReductionItem(uint itemId) => false;
+    bool ReduceMissionItem(uint itemId) => false;
     int FreeBagSlots { get; }
     int LowestGearCondition(bool includeArmoury);
     bool SpiritbondReady { get; }

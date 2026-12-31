@@ -57,6 +57,14 @@
       <HintPath>$(RuriSrc)Ruri.Planning\bin\$(RuriBuild)\net10.0\Ruri.Planning.dll</HintPath>
       <Private>true</Private>
     </Reference>
+    <Reference Include="SirenCraft.Core">
+      <HintPath>$(RuriSrc)SirenCraft.Core\bin\$(RuriBuild)\net10.0\SirenCraft.Core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SirenCraft.Solver">
+      <HintPath>$(RuriSrc)SirenCraft.Solver\bin\$(RuriBuild)\net10.0\SirenCraft.Solver.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
     <None Include="$(DalamudDevDir)cimgui.dll" Link="cimgui.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

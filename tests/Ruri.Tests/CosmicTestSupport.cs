@@ -334,7 +334,13 @@ internal sealed class FakeCosmicGame : ICosmicGame
     public bool Interact(ulong objectId) => false;
     public CosmicObject? FindNearest(IReadOnlyCollection<uint> baseIds, ObjectKindFilter kind) => null;
 
-    public NodeState? ReadNode() => null;
+    public NodeState? Node { get; set; }
+    public NodeState? ReadNode() => Node;
+    public Dictionary<uint, int> MissionCounts { get; } = [];
+    public int? MissionProductCount(uint itemId) => MissionCounts.TryGetValue(itemId, out var n) ? n : null;
+    public HashSet<uint> Reducible { get; } = [];
+    public bool HasReductionItem(uint itemId) => Reducible.Contains(itemId);
+    public bool ReduceMissionItem(uint itemId) => Reducible.Remove(itemId);
     public GatherPlanner.CollectableState? ReadCollectable() => null;
     public uint CollectableItemId { get; set; }
     public bool GatherSlot(int index) => false;

@@ -10,7 +10,7 @@ The production solver kernel (`src/SirenCraft.Core`, `src/SirenCraft.Solver`, an
 
 - Project: https://github.com/extrant/SirenCraft
 - Relevant files: `src/SirenCraft.Core/*`, `src/SirenCraft.Solver/*`, `data/solver/expert.net`
-- Synced upstream: `75eba4df85` (plugin 0.1.4); local changes are limited to the embedded
+- Synced upstream: `41c7e3295` (plugin 0.1.5); local changes are limited to the embedded
   resource loader (`ValueNet.Load(Stream)`) and the live mission quality-floor ladder (`Advisor`)
 - License: MIT
 

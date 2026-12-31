@@ -29,6 +29,33 @@ public sealed class NativeCraftStepExecutorTests
         Assert.Equal(blocked, result.Detail?.Contains("背包已满") ?? false);
     }
 
+    [Theory]
+    [InlineData(0, 90)]
+    [InlineData(100, 100)]
+    public async Task CosmicLive_SkipsOfflineSearchAndKeepsRecipeMinimum(int minimum, int target)
+    {
+        var fixture = new Fixture(liveMission: true, minimumQuality: minimum, qualityTargets: [target, 70, 50]);
+        fixture.Preflight.Decide = _ => CraftPreflightEvaluation.Rejected("timeout");
+        fixture.Runner.OnSuccess = () => fixture.Inventory.Add(50, total: 1, hq: 0);
+        var result = await fixture.Executor.ExecuteAsync(fixture.Step);
+        Assert.Equal(PlanStepExecutionDisposition.Completed, result.Disposition);
+        Assert.Empty(fixture.Preflight.RequiredQualities);
+        var craft = Assert.Single(fixture.Runner.Crafts);
+        Assert.Equal(minimum, craft.RequiredQuality);
+        Assert.Equal(target, craft.LiveQualityTarget);
+    }
+
+    [Fact]
+    public async Task CosmicLive_MissingMandatoryQualityDoesNotCountAsSuccess()
+    {
+        var fixture = new Fixture(liveMission: true, minimumQuality: 100, qualityTargets: [100, 70]);
+        fixture.Runner.Results.Enqueue(new CraftExecutionResult { Success = false, Result = CraftResult.FailedMinQuality });
+        var result = await fixture.Executor.ExecuteAsync(fixture.Step);
+        Assert.Equal(PlanStepExecutionDisposition.Rejected, result.Disposition);
+        Assert.Empty(fixture.Preflight.RequiredQualities);
+        Assert.Single(fixture.Runner.Crafts);
+    }
+
     [Fact]
     public async Task QualityTargets_UseTheFirstProvenAndDoNotSearchHigherOnesAgain()
     {
@@ -743,6 +770,8 @@ public sealed class NativeCraftStepExecutorTests
             Func<GameState, bool>? gearNeedsRepair = null,
             Func<CancellationToken, Task<string?>>? repairGear = null,
             bool ignoreFullBag = false,
+            bool liveMission = false,
+            int minimumQuality = 0,
             IReadOnlyList<int>? qualityTargets = null,
             uint requiredItem = 0,
             Func<CraftRecipe, CancellationToken, Task<string?>>? wearRequiredItem = null)
@@ -760,6 +789,7 @@ public sealed class NativeCraftStepExecutorTests
                 {
                     CollectableQualityTiers = collectableTiers ?? Array.Empty<int>(),
                     RequiredItemId = requiredItem,
+                    RequiredQuality = minimumQuality,
                 }),
                 Inventory,
                 GameState,
@@ -771,6 +801,7 @@ public sealed class NativeCraftStepExecutorTests
                 NativeCraftExecutionOptions.Immediate with
                 {
                     IgnoreFullBag = ignoreFullBag,
+                    UseLiveMissionSolver = liveMission,
                     QualityTargets = qualityTargets is null ? null : _ => qualityTargets,
                 },
                 Consumables,

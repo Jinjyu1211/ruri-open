@@ -7,6 +7,15 @@ namespace Ruri.Cosmic.Runtime;
 public sealed partial class CosmicEngine
 {
     private int _craftDelayTicks;
+    private readonly Dictionary<uint, int> _confirmedProducts = [];
+    private int _pendingProductCount;
+
+    private int ProductCount(uint itemId)
+        => Math.Max(_game.MissionProductCount(itemId) ?? Held(itemId),
+            _confirmedProducts.GetValueOrDefault(itemId));
+
+    private CraftDecision NextCraft(MissionInfo m)
+        => CraftPlanner.Next(m, Held, m.Products.Count > 1 ? ProductCount : null);
     private DateTime _craftConditionSince = DateTime.MinValue;
     private bool _craftConditionSeen;
     private static readonly TimeSpan CraftStallTimeout = TimeSpan.FromMinutes(3);
@@ -63,7 +72,7 @@ public sealed partial class CosmicEngine
             return leftover;
 
         // Nothing left to craft needs no humanised delay, only the time the result takes to show.
-        if (CraftPlanner.Next(m, Held).Kind == CraftDecisionKind.OutOfMaterials)
+        if (NextCraft(m).Kind == CraftDecisionKind.OutOfMaterials)
         {
             _craftDelayTicks = 0;
             return OutOfMaterials(m);
@@ -90,7 +99,7 @@ public sealed partial class CosmicEngine
             return StepStatus.Done;
         }
 
-        var decision = CraftPlanner.Next(m, Held);
+        var decision = NextCraft(m);
         switch (decision.Kind)
         {
             case CraftDecisionKind.OutOfMaterials:
@@ -165,6 +174,8 @@ public sealed partial class CosmicEngine
         {
             QualityTargets = completionOnly ? [] : QualityTargets(m, recipe),
         };
+        var pendingCount = m.Products.Count > 1 && m.Products.Contains(recipe)
+            ? ProductCount(recipe.ItemId) + count : 0;
         if (!_crafter.TryStart(request, out var detail))
         {
             if (_throttle.Ready("craft-start-fail", 3000))
@@ -174,6 +185,7 @@ public sealed partial class CosmicEngine
 
         _craftConditionSince = _clock.UtcNow;
         _craftConditionSeen = false;
+        _pendingProductCount = pendingCount;
         _craftResultPending = true;
         _lastCraft = (m.Id, recipe, false);
         _outOfMaterialsSince = null;
@@ -217,6 +229,13 @@ public sealed partial class CosmicEngine
             _log.Warn($"制作结束：{err}");
         if (_craftResultPending)
         {
+            if (error == null && _pendingProductCount > 0 && _lastCraft.Mission == _game.CurrentMissionId
+                && _lastCraft.Recipe is { } product)
+            {
+                _confirmedProducts[product.ItemId] = _pendingProductCount;
+                _log.Info($"任务 {_lastCraft.Mission} 已完成物品 {product.ItemId}，累计 {_pendingProductCount}/{product.Required}。");
+            }
+            _pendingProductCount = 0;
             _craftResultPending = false;
             _craftEndedAt = _clock.UtcNow;
             _lastCraft.Failed = error is not null;

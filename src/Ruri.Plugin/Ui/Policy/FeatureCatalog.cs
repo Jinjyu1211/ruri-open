@@ -170,6 +170,8 @@ internal static class FeatureCatalog
         new("interface", "主题与悬浮窗", FeatureGroup.System, new(NavPage.Settings, Section: SettingsSection.Interface, Card: "settings-theme"), "夜间 日间 界面 任务悬浮窗"),
         new("plugins", "插件状态", FeatureGroup.System, new(NavPage.Diagnostics, 0), "诊断 依赖 安全 观察器", ["integration probe"]),
         new("json", "JSON 导入导出", FeatureGroup.System, new(NavPage.Diagnostics, 1), "订单 批量"),
+        new("craft-outcomes", "制作记录", FeatureGroup.System, new(NavPage.Diagnostics, 3),
+            "已制作 制作失败 失败原因 属性不足 步骤数 制作时长 诊断 收录", ["craft outcome", "制作记录"]),
         new("changelog", "更新内容", FeatureGroup.System, new(NavPage.Overview, 1), "版本 日志"),
     ];
 

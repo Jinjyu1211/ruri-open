@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Ruri.Core.Crafting;
 using Ruri.Core.Execution;
 using Ruri.Core.Interfaces;
+using Ruri.Core.Models;
 using Ruri.Core.Safety;
 using Ruri.Crafting.Rules;
 using Ruri.Crafting.Simulation;
@@ -52,18 +54,21 @@ public sealed class CraftingExecutor
     private readonly ICraftSolver? _solver;
     private readonly SolverRouter? _router;
     private readonly ILogger? _logger;
+    private readonly Action<CraftOutcomeRecord>? _onOutcome;
 
-    public CraftingExecutor(ICraftSolver solver, ILogger? logger = null)
+    public CraftingExecutor(ICraftSolver solver, ILogger? logger = null, Action<CraftOutcomeRecord>? onOutcome = null)
     {
         _solver = solver ?? throw new ArgumentNullException(nameof(solver));
         _logger = logger;
+        _onOutcome = onOutcome;
     }
 
     /// <summary>Router-based executor: live steps are re-solved from observed state.</summary>
-    public CraftingExecutor(SolverRouter router, ILogger? logger = null)
+    public CraftingExecutor(SolverRouter router, ILogger? logger = null, Action<CraftOutcomeRecord>? onOutcome = null)
     {
         _router = router ?? throw new ArgumentNullException(nameof(router));
         _logger = logger;
+        _onOutcome = onOutcome;
     }
 
     public async Task<CraftExecutionResult> ExecuteDryRunAsync(
@@ -238,6 +243,54 @@ public sealed class CraftingExecutor
         bool closeSessionOnSuccess = true,
         long? requestedSessionId = null)
     {
+        var clock = Stopwatch.StartNew();
+        var trace = new CraftOutcomeTrace();
+        var result = await ExecuteLiveCoreAsync(
+            craft, startingQuality, actionExecutor, emergencyStop,
+            cancellationToken, closeSessionOnSuccess, requestedSessionId, trace).ConfigureAwait(false);
+        clock.Stop();
+        result.DurationSeconds = clock.Elapsed.TotalSeconds;
+        if (_onOutcome is not null)
+        {
+            try
+            {
+                _onOutcome(new CraftOutcomeRecord
+                {
+                    OccurredUtc = MonotonicClock.UtcNowOffset,
+                    Success = result.Success,
+                    Source = requestedSessionId.HasValue ? "制作笔记接管" : "订单自动制作",
+                    RecipeId = craft.RecipeId,
+                    ItemId = craft.ItemId,
+                    Steps = result.ActionLog.Count,
+                    DurationSeconds = result.DurationSeconds,
+                    Progress = result.FinalStep.Progress,
+                    MaxProgress = craft.CraftProgress,
+                    Quality = result.FinalStep.Quality,
+                    MaxQuality = craft.CraftQualityMax,
+                    FailureReason = result.Success ? null : result.ErrorMessage ?? result.Result.ToString(),
+                    Setup = trace.Setup,
+                    StepLog = trace.Steps,
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger?.Warning($"[Live] 制作记录写入失败：{ex.Message}");
+            }
+        }
+
+        return result;
+    }
+
+    private async Task<CraftExecutionResult> ExecuteLiveCoreAsync(
+        CraftState craft,
+        int startingQuality,
+        ICraftActionExecutor actionExecutor,
+        EmergencyStop emergencyStop,
+        CancellationToken cancellationToken,
+        bool closeSessionOnSuccess,
+        long? requestedSessionId,
+        CraftOutcomeTrace trace)
+    {
         ArgumentNullException.ThrowIfNull(actionExecutor);
         ArgumentNullException.ThrowIfNull(emergencyStop);
         _ = startingQuality; // Live quality must come from the observed step.
@@ -291,6 +344,9 @@ public sealed class CraftingExecutor
             }
 
             step = snapshot.Step!;
+            trace.CaptureSetup(craft, step,
+                _router is { UseSirenCraft: true } ? "SirenCraft" : _router is not null ? "Legacy" : "Direct",
+                CraftContext.CreateDefault(craft).Ruleset.Version.Display);
             var expectedSessionId = snapshot.SessionId;
             var lastConfirmedAction = CraftAction.None;
             var rejectedSnapshotRefreshes = 0;
@@ -640,6 +696,7 @@ public sealed class CraftingExecutor
 
                 rejectedSnapshotRefreshes = 0;
                 actionLog.Add(CreateLogEntry(step, action, comment));
+                trace.BeginStep(step, action, comment ?? string.Empty);
 
                 snapshot = await WaitForObservedAdvanceAsync(
                     actionExecutor,
@@ -665,7 +722,10 @@ public sealed class CraftingExecutor
                 lastConfirmedAction = action;
                 staleDowngradeRefreshes = 0;
                 if (snapshot.Step != null)
+                {
                     step = snapshot.Step;
+                    trace.CompleteStep(step);
+                }
                 OperationProgress.Report(
                     $"制作：配方 {craft.RecipeId} 第 {step.Index} 步（已确认 {action}）");
             }
@@ -862,10 +922,23 @@ public sealed class CraftingExecutor
         while (MonotonicClock.UtcNow < deadline)
         {
             var remaining = deadline - MonotonicClock.UtcNow;
-            var next = await actionExecutor.WaitForStateChangeAsync(
-                current.Revision,
-                remaining,
-                cancellationToken);
+            if (remaining <= TimeSpan.Zero)
+                break;
+            CraftSnapshot next;
+            try
+            {
+                next = await actionExecutor.WaitForStateChangeAsync(
+                    current.Revision, remaining, cancellationToken).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                // A frame can arrive between the wait expiring and the timeout being observed.
+                // Only a newer snapshot that passes the usual checks can acknowledge the action.
+                next = actionExecutor.GetCurrentState();
+                if (next.Revision <= current.Revision)
+                    throw;
+            }
 
             if (!next.IsAvailable)
                 return next;
@@ -922,8 +995,19 @@ public sealed class CraftingExecutor
             var remaining = deadline - MonotonicClock.UtcNow;
             if (remaining <= TimeSpan.Zero)
                 break;
-            var next = await actionExecutor.WaitForStateChangeAsync(current.Revision, remaining, cancellationToken)
-                .ConfigureAwait(false);
+            CraftSnapshot next;
+            try
+            {
+                next = await actionExecutor.WaitForStateChangeAsync(current.Revision, remaining, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                // The action was already acknowledged. A stable buff count may differ
+                // from the simulation and generate no additional revision.
+                return current;
+            }
             if (!next.IsAvailable || next.Revision <= current.Revision)
             {
                 await Task.Delay(10, cancellationToken).ConfigureAwait(false);
@@ -1416,6 +1500,8 @@ public sealed class CraftExecutionResult
     public StepState FinalStep { get; init; } = new();
     public List<CraftActionLogEntry> ActionLog { get; init; } = [];
     public string? ErrorMessage { get; init; }
+    /// <summary>Wall time of the live synthesis, measured by ExecuteLiveAsync for every exit path.</summary>
+    public double DurationSeconds { get; set; }
 }
 
 public sealed record CraftActionLogEntry

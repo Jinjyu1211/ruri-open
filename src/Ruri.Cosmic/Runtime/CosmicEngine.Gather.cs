@@ -16,6 +16,8 @@ public sealed partial class CosmicEngine
     private int _stanceNode = -1;
     private int _chargesAtNodeEntry;
     private uint _collectableItem;
+    private ushort _collectableMission;
+    private DateTime _awaitReductionUntil;
     private bool _gatherProfileWaitDone;
     private bool _nodeCounted;
     private DateTime _humanDelayUntil = DateTime.MinValue;
@@ -189,6 +191,8 @@ public sealed partial class CosmicEngine
         {
             _skillUses.GreaterReachUses = 0;
             _stall.Reset();
+            if (m.Has(MissionTraits.Reduction))
+                _awaitReductionUntil = _clock.UtcNow.AddSeconds(1);
             return StepStatus.Done;
         }
 
@@ -222,6 +226,8 @@ public sealed partial class CosmicEngine
             if (_throttle.Ready("gather-slot", 600) && Live("采集收藏品格"))
             {
                 _chargesAtNodeEntry = Math.Max(_chargesAtNodeEntry, _game.DutyActionCharges);
+                _collectableMission = m.Id;
+                _collectableItem = cs.ItemId;
                 _game.GatherSlot(cs.Index);
             }
 
@@ -235,6 +241,12 @@ public sealed partial class CosmicEngine
         var greaterReach = _game.DutyActionId(1) == MissionCatalogBuilder.GreaterReachActionId
             || m.TemporaryActionId == MissionCatalogBuilder.GreaterReachActionId;
         var step = GatherPlanner.NextNormal(m, node, slot, SkillContext(), profile, generated, _skillUses, greaterReach);
+        if (m.Has(MissionTraits.Reduction) && step.Kind == GatherStepKind.GatherSlot
+            && node.Slots.FirstOrDefault(s => s.Index == step.Slot) is { ItemId: > 0 } selected)
+        {
+            _collectableMission = m.Id;
+            _collectableItem = selected.ItemId;
+        }
         return ExecuteGatherStep(step);
     }
 
@@ -298,7 +310,11 @@ public sealed partial class CosmicEngine
         var state = _game.ReadCollectable();
         if (state == null)
             return StepStatus.Pending;
-        _collectableItem = _game.CollectableItemId;
+        if (_game.CollectableItemId is var id && id != 0)
+        {
+            _collectableMission = m.Id;
+            _collectableItem = id;
+        }
         if (_wasExecutingGather)
         {
             _wasExecutingGather = false;
@@ -317,8 +333,17 @@ public sealed partial class CosmicEngine
 
     private StepStatus ReductionStep(MissionInfo m)
     {
-        if (!HasMissionCollectable() && !_game.AddonReady(PurifyAddon))
+        if (_game.CurrentMissionId != m.Id || _collectableMission != m.Id || _collectableItem == 0)
             return StepStatus.Done;
+        if (_game.AddonReady("PurifyResult"))
+        {
+            if (_throttle.Ready("purify-result", 500) && Live("关闭精选结果"))
+                _game.Callback("PurifyResult", true, -1);
+            return StepStatus.Pending;
+        }
+        var hasItem = _game.HasReductionItem(_collectableItem);
+        if (!hasItem && !_game.AddonReady(PurifyAddon))
+            return _clock.UtcNow < _awaitReductionUntil ? StepStatus.Pending : StepStatus.Done;
         if (_game.Condition(CosmicCondition.Mounted))
         {
             if (_throttle.Ready("dismount", 1000) && Live("下坐骑"))
@@ -329,7 +354,7 @@ public sealed partial class CosmicEngine
         if (_game.Condition(CosmicCondition.Occupied39))
             return StepStatus.Pending;
 
-        if (!HasMissionCollectable())
+        if (!hasItem)
         {
             if (_game.AddonReady(PurifyAddon))
             {
@@ -345,17 +370,19 @@ public sealed partial class CosmicEngine
             return StepStatus.Done;
         }
 
-        if (_game.AddonReady(PurifyAddon) && !_game.IsBusy)
+        if (_game.AddonReady(PurifyAddon))
         {
-            if (_throttle.Ready("purify", 500) && Live("精选"))
-                _game.Callback(PurifyAddon, true, 12, 0);
+            if (!_game.IsBusy && _throttle.Ready("purify", 1500) && Live("精选")
+                && _game.ReduceMissionItem(_collectableItem))
+                _log.Info($"任务 {m.Id} 精选收藏品 {_collectableItem}。");
             return StepStatus.Pending;
         }
 
         if (_game.AddonReady(MissionInfoAddon))
         {
-            if (_throttle.Ready("purify-open", 1000) && Live("打开精选窗"))
-                _game.ClickButton(MissionInfoAddon, InfoReductionButton);
+            if (_throttle.Ready("purify-open", 1000) && Live("打开精选窗")
+                && !_game.ClickButton(MissionInfoAddon, InfoReductionButton) && !_game.IsBusy)
+                _game.UseGeneralAction(21);
             return StepStatus.Pending;
         }
 
@@ -363,9 +390,6 @@ public sealed partial class CosmicEngine
         return StepStatus.Pending;
     }
 
-    /// <summary>The last collectable taken from a node is still in the bag (collectables count as the HQ range).</summary>
-    private bool HasMissionCollectable()
-        => _collectableItem != 0 && _game.ItemCount(_collectableItem, hq: true) > 0;
 
     // ---------------------------------------------------------------- cordial / food
 

@@ -172,6 +172,13 @@ internal interface IRuriUiHost
     IReadOnlyList<SolverMacroEntry> LoadSolverMacros() => Array.Empty<SolverMacroEntry>();
     void SaveSolverMacros(IReadOnlyList<SolverMacroEntry> macros) { }
 
+    // ---- Craft outcome log (diagnostics) ----
+    IReadOnlyList<CraftOutcomeRecord> LoadCraftOutcomes() => Array.Empty<CraftOutcomeRecord>();
+    void SaveCraftOutcomes(IReadOnlyList<CraftOutcomeRecord> records) { }
+
+    // ---- SirenCraft solver tuning ----
+    void ApplySirenCraftTuning(SirenCraftTuningSettings settings) { }
+
     // ---- Delivery ----
     IPlayerDeliveryService PlayerDeliveryService { get; }
     IRetainerListingService RetainerListingService { get; }

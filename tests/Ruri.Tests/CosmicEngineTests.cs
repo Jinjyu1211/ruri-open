@@ -127,6 +127,55 @@ public sealed class CosmicEngineTests
         Assert.Equal(CosmicEngine.MaxCraftFailuresInARow, rig.Crafter.Requests.Count);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MultipleProducts_UsesMissionCountsAndConfirmedCrafts(bool reenter)
+    {
+        var m = Mission(165, [CosmicJobs.Carpenter], rank: 2, traits: MissionTraits.Craft, products:
+            [Recipe(36393, 48421, 1, new ItemAmount(1, 1)), Recipe(36392, 48420, 1, new ItemAmount(1, 1)),
+             Recipe(36391, 48419, 1, new ItemAmount(1, 1))]);
+        var rig = new Rig(m);
+        rig.Engine.LiveEnabled = true;
+        rig.Game.ReadyAddons.Add(MissionInfoAddon);
+        rig.Game.CurrentMissionId = m.Id;
+        rig.Game.Items[1] = 99;
+        if (reenter)
+        {
+            rig.Game.MissionCounts[48421] = 2;
+            rig.Game.MissionCounts[48420] = 0; // UI can lag the completed order.
+        }
+        rig.Crafter.StartSucceeds = true;
+        Assert.True(rig.Engine.Start());
+        rig.RunUntil(() => rig.Crafter.Requests.Count == (reenter ? 2 : 3), 3000);
+        Assert.Equal(reenter ? new uint[] {36392, 36391} : [36393, 36392, 36391],
+            rig.Crafter.Requests.Select(r => r.RecipeId));
+    }
+
+    [Fact]
+    public void Reduction_OnlyReducesTheSelectedCollectableBeforeNextNode()
+    {
+        var m = Mission(99, [CosmicJobs.Miner], rank: 2, traits: MissionTraits.Gather | MissionTraits.Reduction);
+        var rig = new Rig(m);
+        rig.Engine.LiveEnabled = true;
+        rig.Game.JobId = CosmicJobs.Miner;
+        rig.Game.ReadyAddons.UnionWith([MissionInfoAddon, "Gathering"]);
+        rig.Game.CurrentMissionId = m.Id;
+        rig.Game.Node = new NodeState([new NodeSlot(0, 700, 100, 0, true, true)], 4, 4);
+        Assert.True(rig.Engine.Start());
+        rig.Game.Conditions.Add(CosmicCondition.Gathering);
+        rig.RunUntil(() => rig.Engine.CurrentStep == "节点采集");
+        rig.Run(100);
+        rig.Game.Conditions.Remove(CosmicCondition.Gathering);
+        rig.Game.ReadyAddons.Remove("Gathering");
+        rig.Run(15); // inventory update arrives after the gathering window closes
+        rig.Game.Reducible.UnionWith([700, 701]);
+        rig.RunUntil(() => rig.Game.Clicks.Contains((MissionInfoAddon, 36u)));
+        rig.Game.ReadyAddons.Add("PurifyItemSelector");
+        rig.RunUntil(() => !rig.Game.Reducible.Contains(700));
+        Assert.Contains(701u, rig.Game.Reducible);
+    }
+
     [Fact]
     public void Craft_AimsForQualityAndRecordsIt()
     {

@@ -275,6 +275,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 _configuration.OperationMode = OperationMode.Orders;
             if (PluginConfigurationMigration.Apply(_configuration))
                 SaveConfiguration();
+            ApplySirenCraftTuning(_configuration.SirenCraftTuning);
             // Theme first, so every window already uses the saved 夜间/日间 scheme.
             Ruri.Ui.Lumin.LuminPalette.Use(_configuration.UiTheme);
 
@@ -565,7 +566,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                 defaultAmountMode: _configuration.DefaultAmountMode,
                 crafterStats: _crafterStats,
                 consumableProjector: craftingConsumables);
-            var nativeSessionRunner = new NativeCraftSessionRunner(craftSolverRouter, _logger);
+            var nativeSessionRunner = new NativeCraftSessionRunner(craftSolverRouter, _logger, onOutcome: RecordCraftOutcome);
             _nativeCraftStepExecutor = new NativeCraftStepExecutor(
                     _recipeProvider,
                     _inventoryProvider,
@@ -586,7 +587,8 @@ public sealed partial class RuriPlugin : IDalamudPlugin
                     repairGear: MaintainGearBetweenCraftsAsync,
                     wearRequiredItem: (recipe, ct) => _progression is { } relicHub
                         ? relicHub.WearRequiredItemAsync(recipe.ClassJobId, recipe.RequiredItemId, ct)
-                        : Task.FromResult<string?>(null));
+                        : Task.FromResult<string?>(null),
+                    onOutcome: RecordCraftOutcome);
             _gearsetReplacePrompt = new Ruri.Adapters.Dalamud.GearsetReplacePromptHandler(framework, gameGui, log);
             // Cosmic exploration: its own windows, /rcosmic command and frame tick (src/Ruri.Cosmic).
             _cosmicHost = new Ruri.Cosmic.Hosting.CosmicHost(

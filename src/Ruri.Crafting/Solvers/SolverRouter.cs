@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Ruri.Core.Crafting;
 using Ruri.Crafting.Rules;
 using Ruri.Crafting.Simulation;
+using SCS = SirenCraft.Solver;
 
 namespace Ruri.Crafting.Solvers;
 
@@ -33,6 +34,12 @@ public sealed class SolverRouter
 
     /// <summary>Production kernel selection; disabled only by callers that pin the legacy algorithms.</summary>
     public bool UseSirenCraft { get; }
+
+    /// <summary>Active SirenCraft 0.1.5 tuning shared by all routers in the process.</summary>
+    public static SCS.Tuning SirenCraftTuning => SirenCraftCraftSolver.Tuning;
+
+    /// <summary>Applies user tuning to the shared kernel and invalidates cached advisors.</summary>
+    public static void SetSirenCraftTuning(SCS.Tuning? tuning) => SirenCraftCraftSolver.SetTuning(tuning);
 
     public SolverCache Cache => _cache;
 

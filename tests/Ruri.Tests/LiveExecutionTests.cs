@@ -1048,6 +1048,42 @@ public sealed class LiveExecutionTests
         Assert.Equal(1, adapter.SendCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExecuteLive_ObserveTimeout_UsesConfirmedStepWithoutResending(bool lateFrame)
+    {
+        var active = ActiveSnapshot() with { HasObservedPreviousAction = false };
+        var ready = active with
+        {
+            Revision = 394,
+            Step = active.Step! with { Index = 2, RemainingCP = 173, VenerationSteps = 2 },
+        };
+        var adapter = new FakeExecutor
+        {
+            IsLiveExecutionAvailable = true, Snapshot = active,
+            SnapshotsAfterAttempts = [ready],
+            NextSnapshots = lateFrame ? [] : [ready],
+            TimeoutWhenEmpty = true,
+        };
+        var result = await Executor(CraftAction.Observe).ExecuteLiveAsync(Craft(), 0, adapter, EmergencyStop());
+        Assert.Contains("Solver exhausted", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, adapter.SendCount);
+        Assert.Equal(2, result.FinalStep?.Index);
+    }
+
+    [Fact]
+    public async Task ExecuteLive_TimeoutWithoutAdvance_StopsAfterSingleSend()
+    {
+        var adapter = new FakeExecutor
+        {
+            IsLiveExecutionAvailable = true, Snapshot = ActiveSnapshot(), TimeoutWhenEmpty = true,
+        };
+        var result = await Executor(CraftAction.Observe).ExecuteLiveAsync(Craft(), 0, adapter, EmergencyStop());
+        Assert.Equal("no update", result.ErrorMessage);
+        Assert.Equal(1, adapter.SendCount);
+    }
+
     [Fact]
     public async Task ExecuteLive_SessionChangesDuringAnimation_DoesNotWaitForAnotherSession()
     {
@@ -1186,6 +1222,7 @@ public sealed class LiveExecutionTests
         public int SendCount { get; private set; }
         public CraftActionRequest? LastRequest { get; private set; }
         public System.Collections.Generic.List<CraftActionRequest> Requests { get; } = [];
+        public bool TimeoutWhenEmpty { get; init; }
         private int _nextSnapshotIndex;
         private CraftSnapshot? _currentSnapshot;
 
@@ -1217,6 +1254,8 @@ public sealed class LiveExecutionTests
         {
             if (_nextSnapshotIndex < NextSnapshots.Length)
                 return Task.FromResult(NextSnapshots[_nextSnapshotIndex++]);
+            if (TimeoutWhenEmpty)
+                throw new TimeoutException("no update");
             return NextSnapshot != null
                 ? Task.FromResult(NextSnapshot)
                 : throw new InvalidOperationException("A state wait was not expected in this test");

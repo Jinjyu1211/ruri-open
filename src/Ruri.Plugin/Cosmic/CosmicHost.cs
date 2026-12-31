@@ -89,6 +89,7 @@ internal sealed class CosmicHost : IDisposable
             collectableTierPreference: collectableTier,
             options: NativeCraftExecutionOptions.Default with
             {
+                UseLiveMissionSolver = true,
                 TrustObservedCompletion = true,
                 IgnoreFullBag = true,
                 // The synthesis itself was seen complete and the engine checks materials and rating

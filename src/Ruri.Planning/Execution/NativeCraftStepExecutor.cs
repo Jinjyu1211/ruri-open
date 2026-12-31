@@ -35,6 +35,9 @@ public sealed record NativeCraftExecutionOptions(
     /// </summary>
     public bool IgnoreFullBag { get; init; }
 
+    /// <summary>Use observed mission state for quality planning. Recipe minimums remain mandatory.</summary>
+    public bool UseLiveMissionSolver { get; init; }
+
     /// <summary>
     /// Qualities a step aims for, best first (cosmic missions score by quality but take any). The
     /// first one the preflight proves becomes the craft's required quality; when none is, or the
@@ -84,7 +87,8 @@ public interface INativeCraftSessionRunner
 
 public sealed class NativeCraftSessionRunner(
     SolverRouter solverRouter,
-    ILogger? logger = null) : INativeCraftSessionRunner
+    ILogger? logger = null,
+    Action<Ruri.Core.Models.CraftOutcomeRecord>? onOutcome = null) : INativeCraftSessionRunner
 {
     public Task<CraftExecutionResult> ExecuteAsync(
         CraftState craft,
@@ -99,7 +103,7 @@ public sealed class NativeCraftSessionRunner(
         EmergencyStop emergencyStop,
         bool closeSessionOnSuccess,
         CancellationToken cancellationToken)
-        => new CraftingExecutor(solverRouter, logger).ExecuteLiveAsync(
+        => new CraftingExecutor(solverRouter, logger, onOutcome: onOutcome).ExecuteLiveAsync(
             craft,
             0,
             actionExecutor,
@@ -132,6 +136,7 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
     private readonly Func<GameState, bool>? _gearNeedsRepair;
     private readonly Func<CancellationToken, Task<string?>>? _repairGear;
     private readonly Func<CraftRecipe, CancellationToken, Task<string?>>? _wearRequiredItem;
+    private readonly Action<Ruri.Core.Models.CraftOutcomeRecord>? _onOutcome;
 
     public NativeCraftStepExecutor(
         IRecipeProvider recipeProvider,
@@ -153,7 +158,8 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
         Func<CollectableTierPreference>? collectableTierPreference = null,
         Func<GameState, bool>? gearNeedsRepair = null,
         Func<CancellationToken, Task<string?>>? repairGear = null,
-        Func<CraftRecipe, CancellationToken, Task<string?>>? wearRequiredItem = null)
+        Func<CraftRecipe, CancellationToken, Task<string?>>? wearRequiredItem = null,
+        Action<Ruri.Core.Models.CraftOutcomeRecord>? onOutcome = null)
     {
         _recipeProvider = recipeProvider ?? throw new ArgumentNullException(nameof(recipeProvider));
         _inventoryProvider = inventoryProvider ?? throw new ArgumentNullException(nameof(inventoryProvider));
@@ -174,6 +180,7 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
         _gearNeedsRepair = gearNeedsRepair;
         _repairGear = repairGear;
         _wearRequiredItem = wearRequiredItem;
+        _onOutcome = onOutcome;
         _options = options ?? NativeCraftExecutionOptions.Default;
         if (_options.MaxRetryAttempts <= 0)
         {
@@ -278,7 +285,9 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
 
         int? collectableTierCap = null;
         var requestedTargets = _options.QualityTargets?.Invoke(step) ?? [];
-        var qualityTargets = WithCompletionFallbacks(requestedTargets, recipe.RequiredQuality);
+        // Only offline plans need a ladder of lower thresholds to retry.
+        IReadOnlyList<int> qualityTargets = _options.UseLiveMissionSolver
+            ? [] : WithCompletionFallbacks(requestedTargets, recipe.RequiredQuality);
         var firstQualityTarget = 0;
         var outputSpent = 0;
         for (var craftIndex = 0; craftIndex < step.Quantity; craftIndex++)
@@ -349,7 +358,9 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
                 craft = craft with { LiveQualityTarget = Math.Clamp(requestedTargets[0], 0, craft.CraftQualityMax) };
             if (craft.StatCraftsmanship <= 0 || craft.StatControl <= 0 || craft.StatCP <= 0)
             {
-                return PlanStepExecutionResult.Rejected(MissingStatsReason(gameState));
+                var reason = MissingStatsReason(gameState);
+                RecordSetupFailure(step, reason);
+                return PlanStepExecutionResult.Rejected(reason);
             }
 
             // Capture the per-craft baseline after consumable preparation. This prevents
@@ -364,7 +375,12 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
             }
 
             var collectableTiers = CollectableTargetPolicy.Tiers(recipe, step.Collectable);
-            if (_preflightEvaluator is not null)
+            if (_options.UseLiveMissionSolver)
+            {
+                _logger?.Information($"[NativeCraft] 宇宙实时求解 配方 {recipe.RecipeId}，最低品质 {craft.RequiredQuality}，"
+                    + $"目标 {Math.Max(craft.RequiredQuality, craft.LiveQualityTarget)}/{craft.CraftQualityMax}。");
+            }
+            else if (_preflightEvaluator is not null)
             {
                 var startingQuality = qualityTargets.Count > 0 || craft.RequireHq || craft.IsCollectable || craft.RequiredQuality > 0
                     ? CraftStartingQualityCalculator.Calculate(recipe, craftBaseline) : 0;
@@ -405,8 +421,9 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
 
                     if (acceptedCraft is null)
                     {
-                        return PlanStepExecutionResult.Rejected(
-                            $"制作前检查未通过（材料未消耗）：保证不了任何一档收藏价值（最低档 {collectableTiers[0] / 10}）。{lastDetail}");
+                        var reason = $"制作前检查未通过（材料未消耗）：保证不了任何一档收藏价值（最低档 {collectableTiers[0] / 10}）。{lastDetail}";
+                        RecordSetupFailure(step, reason);
+                        return PlanStepExecutionResult.Rejected(reason);
                     }
 
                     craft = acceptedCraft;
@@ -433,8 +450,9 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
                     // A synthesis taken over is past its start: only the live solver can tell.
                     if (!preflight.Success && !takeOver)
                     {
-                        return PlanStepExecutionResult.Rejected(
-                            $"制作前检查未通过（材料未消耗）：{preflight.Detail}");
+                        var reason = $"制作前检查未通过（材料未消耗）：{preflight.Detail}";
+                        RecordSetupFailure(step, reason);
+                        return PlanStepExecutionResult.Rejected(reason);
                     }
 
                     _logger?.Information($"[NativeCraft] {preflight.Detail}");
@@ -454,7 +472,7 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
                 cancellationToken.ThrowIfCancellationRequested();
                 _emergencyStop.ThrowIfTriggered();
 
-                var preferHqMaterials = craft.RequireHq || craft.IsCollectable || craft.RequiredQuality > 0;
+                var preferHqMaterials = craft.RequireHq || craft.IsCollectable || craft.RequiredQuality > 0 || craft.LiveQualityTarget > 0;
                 var opened = craftIndex == 0
                     ? await _actionExecutor.OpenCraftSessionAsync(
                         step.RecipeId,
@@ -482,7 +500,10 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
                 {
                     failure = $"打不开配方 {step.RecipeId} 的制作（第 {craftIndex + 1}/{step.Quantity} 个，第 {attempt} 次尝试）。";
                     if (attempt >= _options.MaxRetryAttempts)
+                    {
+                        RecordSetupFailure(step, failure);
                         return PlanStepExecutionResult.Rejected(failure);
+                    }
 
                     _logger?.Warning($"[NativeCraft] {failure} Retrying session recovery.");
                     await DelayAsync(_options.RetryDelay, cancellationToken).ConfigureAwait(false);
@@ -517,6 +538,13 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
                 }
 
                 failure = result.ErrorMessage ?? DescribeCraftResult(result.Result);
+                if (result.Result == CraftResult.FailedMinQuality && recipe.RequiredQuality > 0
+                    && (result.FinalStep?.Quality ?? 0) < recipe.RequiredQuality)
+                {
+                    await CloseSessionBestEffortAsync(cancellationToken).ConfigureAwait(false);
+                    return PlanStepExecutionResult.Rejected($"配方 {recipe.RecipeId} 未达到游戏要求的最低品质 {recipe.RequiredQuality}。");
+                }
+
                 if (qualityTargets.Count > 0 && result.Result == CraftResult.FailedMinQuality)
                 {
                     // Aimed, not required: the item is made and counts with the quality it has.
@@ -884,6 +912,31 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
         if (HasCraftingStats(state))
             _logger?.Information($"[NativeCraft] Crafting attributes arrived after the job switch ({state.Craftsmanship}/{state.Control}/{state.MaxCraftingPoints}).");
         return state;
+    }
+
+    /// <summary>
+    /// Records a rejection that happened before the synthesis started (no live executor result),
+    /// so 诊断 → 制作记录 explains e.g. missing attributes or a failed preflight.
+    /// </summary>
+    private void RecordSetupFailure(PlanStep step, string reason)
+    {
+        if (_onOutcome is null)
+            return;
+        try
+        {
+            _onOutcome(new Ruri.Core.Models.CraftOutcomeRecord
+            {
+                Success = false,
+                Source = "订单自动制作",
+                RecipeId = step.RecipeId,
+                ItemId = step.ItemId,
+                FailureReason = reason,
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger?.Warning($"[NativeCraft] 制作记录写入失败：{ex.Message}");
+        }
     }
 
     /// <summary>Why the attributes cannot be used, in words the player can act on.</summary>

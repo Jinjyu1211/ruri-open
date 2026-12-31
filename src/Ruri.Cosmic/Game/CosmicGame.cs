@@ -774,6 +774,65 @@ public sealed unsafe class CosmicGame : ICosmicGame
 
     // ------------------------------------------------------------------ inventory
 
+    public int? MissionProductCount(uint itemId)
+    {
+        var director = UIState.Instance()->MassivePcContentTodo.Director;
+        if (director == null || director->MassivePcContentTodos.Length < 2)
+            return null;
+        var name = _data.GetExcelSheet<Lumina.Excel.Sheets.Item>().GetRowOrDefault(itemId)?.Name.ToString();
+        if (string.IsNullOrEmpty(name))
+            return null;
+        ref var todos = ref director->MassivePcContentTodos[1];
+        for (var i = 0; i < todos.LongCount; i++)
+        {
+            var entry = todos[i];
+            if (entry.Enabled && entry.NeededCount > 0 && entry.CurrentCount >= 0
+                && entry.Text.ToString().Contains(name, StringComparison.Ordinal))
+                return entry.CurrentCount;
+        }
+        return null;
+    }
+
+    public bool HasReductionItem(uint itemId) => FindReductionItem(itemId, false);
+    public bool ReduceMissionItem(uint itemId) => FindReductionItem(itemId, true);
+
+    private static bool FindReductionItem(uint itemId, bool reduce)
+    {
+        var inv = InventoryManager.Instance();
+        if (inv == null || itemId == 0)
+            return false;
+        var agent = AgentPurify.Instance();
+        if (reduce && (agent == null || !agent->IsAgentActive()))
+            return false;
+        foreach (var type in ReductionBags)
+        {
+            var bag = inv->GetInventoryContainer(type);
+            if (bag == null || !bag->IsLoaded)
+                continue;
+            for (var i = 0; i < bag->Size; i++)
+            {
+                var item = bag->GetInventorySlot(i);
+                if (item == null || item->ItemId != itemId || !item->IsCollectable())
+                    continue;
+                if (!reduce)
+                    return true;
+                for (var j = 0; j < agent->ReducibleItems.Count; j++)
+                {
+                    ref var row = ref agent->ReducibleItems[j];
+                    if (row.Inventory != type || row.Slot != i)
+                        continue;
+                    agent->ReduceItem(item);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static readonly InventoryType[] ReductionBags =
+        [InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3,
+         InventoryType.Inventory4, InventoryType.Cosmopouch1, InventoryType.Cosmopouch2];
+
     public int ItemCount(uint itemId)
     {
         if (itemId == 0)

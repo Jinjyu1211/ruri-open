@@ -31,6 +31,8 @@
   <ItemGroup>
     <Compile Include="..\..\src\Ruri.Plugin\WorkspaceShortcutPolicy.cs"
              Link="Plugin\WorkspaceShortcutPolicy.cs" />
+    <Compile Include="..\..\src\Ruri.Plugin\CraftOutcomeStore.cs"
+             Link="Plugin\CraftOutcomeStore.cs" />
     <ProjectReference Include="..\..\src\Ruri.Core\Ruri.Core.csproj" />
     <ProjectReference Include="..\..\src\Ruri.Planning\Ruri.Planning.csproj" />
     <ProjectReference Include="..\..\src\Ruri.Crafting\Ruri.Crafting.csproj" />

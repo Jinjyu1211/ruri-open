@@ -84,6 +84,7 @@ public sealed partial class MainWindow
         DrawSolverLive();
         DrawSolverItemSearch();
         DrawSolverKernelCard();
+        DrawSolverTuningCard();
 
         var selected = _solverSelectedItem ?? _selectedItem;
         if (selected == null)

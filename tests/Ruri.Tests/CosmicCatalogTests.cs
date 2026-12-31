@@ -276,6 +276,16 @@ public sealed class CosmicCatalogTests
     }
 
     [Fact]
+    public void SplitRecipes_IndependentPairAreBothProducts()
+    {
+        var row = Row(1, todo: ToDo(101, required: [new(901, 1), new(902, 2)]), edit: b => b.Recipes =
+            [RecipeRow(7001, 901), RecipeRow(7002, 902)]);
+        var (products, pre) = MissionCatalogBuilder.SplitRecipes(row, CosmicTestData.Sinus);
+        Assert.Empty(pre);
+        Assert.Equal([902u, 901u], products.Select(p => p.ItemId));
+    }
+
+    [Fact]
     public void SplitRecipes_TwoRecipesIsMainPlusPreCraft()
     {
         // Sheet order: [pre-craft, main]; ruri walks Recipe[n] -> Recipe[0].
