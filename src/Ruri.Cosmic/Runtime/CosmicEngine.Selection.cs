@@ -40,6 +40,11 @@ public sealed partial class CosmicEngine
 
     private void PlanPickMission()
     {
+        if (_loop != null)
+        {
+            PlanLoopPick();
+            return;
+        }
         _queue.Enqueue("刷新候选库", RefreshPool);
     }
 
@@ -361,7 +366,7 @@ public sealed partial class CosmicEngine
             if (_clock.UtcNow - _waitSpecialSince < TimeSpan.FromSeconds(15))
                 return StepStatus.Pending;
             EnsureBasicPage();
-            SetState(CosmicState.PickMission);
+            SetState(_loop == null ? CosmicState.PickMission : CosmicState.StartCheck);
             return StepStatus.Done;
         });
     }
@@ -377,6 +382,8 @@ public sealed partial class CosmicEngine
         Array.Clear(_boardTabTries);
         _tabVisit = false;
         _dualBoardSet = false;
+        _fishArrival = null;
+        _loopInitiatedAt = null;
         _approachTarget = null;
         var mission = Catalog.Get(missionId);
         if (mission == null)
@@ -391,8 +398,16 @@ public sealed partial class CosmicEngine
         // 2026-12-31: a reroll accepted a fishing mission far from the spot, then the
         // pre-accept travel timed out on the re-pick). Other kinds travel in their loop.
         if (!reroll || (mission.HasFisherJob && !mission.HasCrafterJob))
-            _queue.Enqueue("前往任务地点", () => MoveForMission(mission), TimeSpan.FromMinutes(10));
+            _queue.Enqueue("前往任务地点", () =>
+            {
+                var result = MoveForMission(mission);
+                if (result == StepStatus.Done && (mission.HasLandGatherJob || mission.HasFisherJob))
+                    EndGatherTravel();
+                return result;
+            }, TimeSpan.FromMinutes(10));
         _queue.Enqueue("切换职业", () => SwitchJobStep(mission.FirstJob, 500));
+        if (!reroll && mission.HasFisherJob && !mission.HasCrafterJob)
+            _queue.Enqueue("钓位站稳与朝向", () => PrepareFishingArrival(mission));
         if (Config.Safety.AcceptDelay && Config.Safety.AcceptDelayMs > 0)
             _queue.EnqueueDelay("接任务延迟", TimeSpan.FromMilliseconds(Config.Safety.AcceptDelayMs));
         _queue.Enqueue("接取任务", () => Accept(mission, reroll));
@@ -466,6 +481,42 @@ public sealed partial class CosmicEngine
         return StepStatus.Pending;
     }
 
+    private DateTime? _fishArrival;
+
+    private StepStatus PrepareFishingArrival(MissionInfo m)
+    {
+        if (_game.CurrentMissionId != 0) return StepStatus.Done;
+        if (_game.Condition(CosmicCondition.Mounted))
+        {
+            if (_throttle.Ready("dismount", 1000) && Live("下坐骑"))
+                _game.UseGeneralAction(DismountGeneralAction);
+            return StepStatus.Pending;
+        }
+        if (_game.IsMoving || _game.IsBusy || _game.Condition(CosmicCondition.Jumping))
+        {
+            _fishArrival = null;
+            return StepStatus.Pending;
+        }
+        _fishArrival ??= _clock.UtcNow;
+        var elapsed = _clock.UtcNow - _fishArrival.Value;
+        if (elapsed < TimeSpan.FromMilliseconds(600)) return StepStatus.Pending;
+        // The mission supplies its bait on acceptance, so check geometry before the action status.
+        if (_game.CanCast() || elapsed >= TimeSpan.FromSeconds(3))
+            return StepStatus.Done;
+        if (!_throttle.Ready("fish-arrival-face", 400)) return StepStatus.Pending;
+        if (_game.FindCastableHeading(out var heading))
+        {
+            if (Live("接取前面向水面")) _game.FaceHeading(heading);
+        }
+        else if (FishingSpots.Get(m.GatherMarkerId) is { } area && area.Territory == m.TerritoryId
+            && area.Spots.FirstOrDefault(s => Vector3.Distance(s.Stand.V, _game.Position) <= 3) is { } spot
+            && Live("接取前转向钓位"))
+            _game.FaceHeading(spot.Heading);
+        return StepStatus.Pending;
+    }
+
+    private DateTime? _loopInitiatedAt;
+
     private StepStatus Accept(MissionInfo mission, bool reroll)
     {
         if (_game.CurrentMissionId != 0)
@@ -502,12 +553,30 @@ public sealed partial class CosmicEngine
             return StepStatus.Pending;
         }
 
+        if (_loop != null && mission.RequiresLoopCheck)
+        {
+            if (_loopInitiatedAt is { } sent)
+                return _clock.UtcNow - sent < TimeSpan.FromSeconds(6) ? StepStatus.Pending : LoopUnavailable(mission);
+            if (OutsideLoopWindow(mission))
+                return LoopUnavailable(mission);
+        }
+
         // Only a mission that a currently fresh list shows is initiated; travel and the job switch
         // drop the lists the selection used, so its tab is read again.
         if (FittingBoards(includeMaster: mission.IsMaster, out _).Any(mission.Id))
         {
             if (_throttle.Ready("initiate", 1000) && Live("接取任务"))
+            {
+                if (!reroll && mission.HasFisherJob && !mission.HasCrafterJob
+                    && _fisher is MissFisherRouter router && !router.BeforeAccept(mission))
+                {
+                    StopWithNotice("接取前 MF 已运行，保留现有会话。");
+                    return StepStatus.Done;
+                }
+                if (_loop != null && mission.RequiresLoopCheck)
+                    _loopInitiatedAt = _clock.UtcNow;
                 _game.InitiateMission(mission.Id);
+            }
             return StepStatus.Pending;
         }
 
@@ -524,6 +593,8 @@ public sealed partial class CosmicEngine
         if (_throttle.EveryFrames("accept-miss", 8) && ++_acceptMisses >= 4)
         {
             _acceptMisses = 0;
+            if (_loop != null)
+                return LoopUnavailable(mission);
             _log.Warn($"任务板上没有找到 {mission}，重新选择。");
             SetState(CosmicState.PickMission);
             return StepStatus.Done;
@@ -538,6 +609,16 @@ public sealed partial class CosmicEngine
 
     private StepStatus MoveForMission(MissionInfo m)
     {
+        if (_loop != null && OutsideLoopWindow(m))
+        {
+            EndGatherTravel();
+            return LoopUnavailable(m);
+        }
+        if (m.HasFisherJob && _fisher is MissFisherRouter router && router.BlockReason(m) is { } reason)
+        {
+            StopWithNotice(reason);
+            return StepStatus.Done;
+        }
         if (!_nav.IsAvailable)
             return StepStatus.Done;
         var pos = _game.Position;
@@ -588,16 +669,16 @@ public sealed partial class CosmicEngine
             }
 
             if (FishingSpotStore.Personal(Config, m) is { } personal)
-                return Vector3.Distance(personal.Position, pos) <= 3 ? StepStatus.Done : TravelTo(personal.Position, 3, inMission: false);
+                return Vector3.Distance(personal.Position, pos) <= 1 ? StepStatus.Done : TravelTo(personal.Position, 1, inMission: false);
             if (InCriticalZone(m, pos))
                 return StepStatus.Done;
             var area = FishingSpots.Get(m.GatherMarkerId);
-            if (area is { Spots.Count: > 0 })
+            if (area is { Spots.Count: > 0 } && area.Territory == m.TerritoryId)
             {
-                if (area.Spots.Any(s => Vector3.Distance(s.Stand.V, pos) <= 3))
+                if (area.Spots.Any(s => Vector3.Distance(s.Stand.V, pos) <= 1))
                     return StepStatus.Done;
-                _approachTarget ??= area.Spots[_rng.Next(area.Spots.Count)].Stand.V;
-                return TravelTo(_approachTarget.Value, 3, inMission: false);
+                _approachTarget ??= area.Spots.MinBy(s => Vector3.DistanceSquared(s.Stand.V, pos))!.Stand.V;
+                return TravelTo(_approachTarget.Value, 1, inMission: false);
             }
 
             return InMissionCircle(m, pos) ? StepStatus.Done : TravelTo(MarkerPoint(m), Math.Max(5, m.MarkerRadius * 0.6f), inMission: false);

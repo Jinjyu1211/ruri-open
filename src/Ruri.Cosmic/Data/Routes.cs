@@ -315,7 +315,8 @@ public sealed class NodeCursor
         if (RouteId != route.Id)
         {
             RouteId = route.Id;
-            Index = Math.Max(0, Nearest(true));
+            Index = 0;
+            Index = PickNearestOrRoute();
             return Index;
         }
 
@@ -335,15 +336,33 @@ public sealed class NodeCursor
             if (obj is { Targetable: true })
                 Index = near;
             else if (preferNearest)
+            {
                 Index = PickNearestOrRoute();
+                if (Index == near)
+                    Index = NextAvailable(near);
+            }
             else
-                Index = (near + 1) % nodes.Count;
+                Index = NextAvailable(near);
             return Index;
         }
 
         if (preferNearest)
             Index = PickNearestOrRoute();
+        else if (Match(nodes[Index], objects) is { Targetable: false })
+            Index = NextAvailable(Index);
         return Index;
+
+        int NextAvailable(int from)
+        {
+            // Keep the route order. Unloaded points may still be usable.
+            for (var step = 1; step < nodes.Count; step++)
+            {
+                var candidate = (from + step) % nodes.Count;
+                if (Match(nodes[candidate], objects) is not { Targetable: false })
+                    return candidate;
+            }
+            return from;
+        }
 
         int PickNearestOrRoute()
         {

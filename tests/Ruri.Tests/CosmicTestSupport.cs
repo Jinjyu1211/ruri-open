@@ -302,7 +302,8 @@ internal sealed class FakeCosmicGame : ICosmicGame
     public bool UseAction(uint actionId) => false;
     public bool UseGeneralAction(uint id) => false;
     public bool UseItem(uint itemId, bool hq) => false;
-    public bool IsActionReady(uint actionId) => false;
+    public bool CastReady { get; set; }
+    public bool IsActionReady(uint actionId) => actionId == Ruri.Fishing.FishingActions.Cast && CastReady;
     public bool IsGeneralActionReady(uint id) => false;
     public bool IsItemReady(uint itemId, bool hq) => false;
     public (int Level, int Cost) ActionInfo(uint actionId) => (1, 0);
@@ -381,7 +382,8 @@ internal sealed class FakeCosmicNavigation : ICosmicNavigation
     public bool IsRunning { get; set; }
     public int StopCalls { get; private set; }
     public bool MoveTo(Vector3 destination) => false;
-    public bool MoveCloseTo(Vector3 destination, float range) => false;
+    public bool AllowMovement { get; set; }
+    public bool MoveCloseTo(Vector3 destination, float range) => IsRunning = AllowMovement;
     public void Stop()
     {
         StopCalls++;
@@ -423,11 +425,13 @@ internal sealed class FakeCosmicFisher : ICosmicFisher
     public string? UnavailableReason { get; set; }
     public bool IsRunning { get; set; }
     public string Status => "idle";
-    public string? Fault => null;
+    public int Starts { get; private set; }
+    public string? Fault { get; set; }
     public bool TryStart(MissionInfo mission, uint baitId, bool collectable, out string detail)
     {
+        Starts++;
         detail = "fake";
-        return false;
+        return IsRunning = true;
     }
 
     public void Stop() => IsRunning = false;

@@ -482,6 +482,60 @@ public sealed class DalamudCraftingConsumableService : ICraftingConsumableServic
             candidate.Kind == kind && candidate.StatusParam == status.Param);
     }
 
+    /// <summary>Apply the mission's exact selections without global auto-selection or restocking.</summary>
+    public async Task<string?> PrepareMissionAsync(uint food, bool foodHq, uint medicine, bool medicineHq,
+        CancellationToken ct)
+    {
+        if (food == 0 && medicine == 0)
+            return null;
+
+        var selected = new List<CraftingConsumableCandidate>();
+        foreach (var (id, hq, kind) in new[]
+        {
+            (food, foodHq, CraftingConsumableKind.Food),
+            (medicine, medicineHq, CraftingConsumableKind.Medicine),
+        })
+        {
+            if (id == 0)
+                continue;
+            var item = _dataManager.GetExcelSheet<Item>().GetRowOrDefault(id);
+            if (item == null || item.Value.ItemAction.ValueNullable is not { } action)
+                return $"无法读取食药物品 {id}。";
+            var values = hq ? action.DataHQ : action.Data;
+            if (values[0] != StatusId(kind) || values[1] == 0 || (hq && !item.Value.CanBeHq))
+                return $"物品 {id} 的类型或 HQ 设置不匹配。";
+            selected.Add(new CraftingConsumableCandidate(id, item.Value.Name.ToString(), kind, hq, [],
+                checked((ushort)(values[1] + (hq ? 10000 : 0)))));
+        }
+
+        // Check the entire pair before spending even the first item.
+        var missing = await _framework.Run(() =>
+        {
+            var available = ReadAvailableCandidates(selected);
+            return selected.FirstOrDefault(c => !HasConfirmedStatus(c) && !available.Contains(c));
+        }, ct).ConfigureAwait(false);
+        if (missing != null)
+            return $"背包中缺少 {FormatCandidate(missing)}，请补充或修改宇宙制作设置。";
+
+        foreach (var candidate in selected)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (await _framework.Run(() => HasConfirmedStatus(candidate), ct).ConfigureAwait(false))
+                continue;
+            var result = await UseAndConfirmAsync(candidate, ct).ConfigureAwait(false);
+            if (!result.Success)
+                return result.Detail;
+        }
+
+        // Let the final item animation and the following PlayerState update settle.
+        await CraftActionThrottle.WaitForAnimationLockAsync(ct).ConfigureAwait(false);
+        await Task.Delay(PollInterval, ct).ConfigureAwait(false);
+        // The first buff could expire while waiting for a medicine cooldown.
+        var lost = await _framework.Run(() => selected.FirstOrDefault(c => !HasConfirmedStatus(c)), ct)
+            .ConfigureAwait(false);
+        return lost == null ? null : $"开工前未检测到 {FormatCandidate(lost)} 的对应效果。";
+    }
+
     private async Task<CraftingConsumablePreparationResult> UseAndConfirmAsync(
         CraftingConsumableCandidate candidate,
         CancellationToken cancellationToken)

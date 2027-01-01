@@ -58,6 +58,7 @@ internal sealed class CosmicHost : IDisposable
         ICraftActionExecutor craftActionExecutor,
         INativeCraftSessionRunner sessionRunner,
         ICraftPreflightEvaluator preflightEvaluator,
+        DalamudCraftingConsumableService craftingConsumables,
         ILogger logger,
         Func<CollectableTierPreference> collectableTier,
         BuiltInFishingService fishing,
@@ -90,6 +91,7 @@ internal sealed class CosmicHost : IDisposable
             options: NativeCraftExecutionOptions.Default with
             {
                 UseLiveMissionSolver = true,
+                PrepareMissionConsumables = ct => PrepareConsumablesAsync(framework, dataManager, craftingConsumables, targets.Profile, ct),
                 TrustObservedCompletion = true,
                 IgnoreFullBag = true,
                 // The synthesis itself was seen complete and the engine checks materials and rating
@@ -105,7 +107,6 @@ internal sealed class CosmicHost : IDisposable
                 ? [recipe.ItemResultId, .. recipe.Ingredients.Select(static ingredient => ingredient.ItemId)]
                 : Array.Empty<uint>(),
             pouch.Track,
-            (profile, ct) => PrepareConsumablesAsync(framework, dataManager, profile, ct),
             plan => wksExecutor.TempActions.Begin(plan),
             logger);
 
@@ -150,10 +151,13 @@ internal sealed class CosmicHost : IDisposable
     /// Per-recipe food, medicine and manuals from the cosmic craft profile, each skipped while its
     /// status is already up (the manual's status comes from the item's ItemAction row).
     /// </summary>
-    private static Task PrepareConsumablesAsync(IFramework framework, IDataManager data, CraftProfile profile, CancellationToken ct)
+    private static async Task<string?> PrepareConsumablesAsync(IFramework framework, IDataManager data,
+        DalamudCraftingConsumableService consumables, CraftProfile profile, CancellationToken ct)
     {
-        if (profile.FoodId == 0 && profile.MedicineId == 0 && profile.ManualId == 0 && profile.SquadronManualId == 0)
-            return Task.CompletedTask;
+        var error = await consumables.PrepareMissionAsync(profile.FoodId, profile.FoodHq,
+            profile.MedicineId, profile.MedicineHq, ct).ConfigureAwait(false);
+        if (error != null || (profile.ManualId == 0 && profile.SquadronManualId == 0))
+            return error;
         uint ManualStatus(uint itemId)
         {
             if (itemId == 0 || data.GetExcelSheet<Lumina.Excel.Sheets.Item>().GetRowOrDefault(itemId)?.ItemAction.ValueNullable is not { } action)
@@ -164,10 +168,11 @@ internal sealed class CosmicHost : IDisposable
 
         var manualStatus = ManualStatus(profile.ManualId);
         var squadronStatus = ManualStatus(profile.SquadronManualId);
-        return framework.Run(() => UseConsumables(profile, manualStatus, squadronStatus), ct);
+        await framework.Run(() => UseManuals(profile, manualStatus, squadronStatus), ct).ConfigureAwait(false);
+        return null;
     }
 
-    private static unsafe void UseConsumables(CraftProfile profile, uint manualStatus, uint squadronStatus)
+    private static unsafe void UseManuals(CraftProfile profile, uint manualStatus, uint squadronStatus)
     {
         var player = FFXIVClientStructs.FFXIV.Client.Game.Control.Control.GetLocalPlayer();
         if (player == null)
@@ -183,8 +188,6 @@ internal sealed class CosmicHost : IDisposable
                 am->UseAction(ActionType.Item, id, extraParam: 65535);
         }
 
-        Use(profile.FoodId, profile.FoodHq, 48);
-        Use(profile.MedicineId, profile.MedicineHq, 49);
         if (manualStatus != 0)
             Use(profile.ManualId, false, manualStatus);
         if (squadronStatus != 0)

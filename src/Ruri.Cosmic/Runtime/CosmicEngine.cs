@@ -140,6 +140,8 @@ public sealed partial class CosmicEngine
     public string? CurrentStep => _queue.Current;
     public string StatusText { get; private set; } = "空闲";
     public string? LastStopReason { get; private set; }
+    public string? DisplayStopReason => LastStopReason is { } reason && reason.Contains("MF")
+        && _fisher is MissFisherRouter mf ? $"{reason}  当前：{mf.Status}" : LastStopReason;
 
     // Runtime (non-persisted) state
     public byte SelectedJob { get; set; }
@@ -215,6 +217,11 @@ public sealed partial class CosmicEngine
             return false;
         }
 
+        if (_fisher is MissFisherRouter { Stopping: true })
+        {
+            reason = "正在等待 MF 停止。";
+            return false;
+        }
         if (!_game.LoggedIn)
         {
             reason = NotLoggedIn;
@@ -230,6 +237,12 @@ public sealed partial class CosmicEngine
         if (!CosmicJobs.IsCosmicJob(_game.JobId))
         {
             reason = "当前职业不是生产或采集职业。";
+            return false;
+        }
+
+        if (mode == RunMode.MissionLoop && LoopSetupError() is { } error)
+        {
+            reason = error;
             return false;
         }
 
@@ -259,6 +272,10 @@ public sealed partial class CosmicEngine
 
         SelectedJob = _game.JobId;
         ActiveMode = EffectiveMode;
+        _loop = ActiveMode == RunMode.MissionLoop ? new MissionLoopRun(Config.SelectedLoop!, Catalog) : null;
+        _loopReported = 0;
+        if (_loop != null)
+            SelectedJob = _loop.Current.Job;
         DroneSearchOnly = droneSearchOnly;
         LastStopReason = null;
         _queue.Clear();
@@ -285,11 +302,15 @@ public sealed partial class CosmicEngine
     public void Stop(string? reason = null)
     {
         var wasRunning = IsRunning;
+        _loop = null;
+        ResetFishingTravel();
+        if (_fisher is MissFisherRouter router) router.ResetAcceptance();
         State = CosmicState.Idle;
         _queue.Clear();
         DroneSearchOnly = false;
         if (_nav.IsRunning)
             _nav.Stop();
+        EndGatherTravel();
         if (_fisher.IsRunning)
             _fisher.Stop();
         if (_crafter.IsBusy)
@@ -321,6 +342,15 @@ public sealed partial class CosmicEngine
 
     private void SetState(CosmicState state)
     {
+        if (state != State && State is CosmicState.FishLoop or CosmicState.DualLoop)
+        {
+            if (_fisher is MissFisherRouter { Owned: true } mf)
+                mf.Stop();
+            if (_fisher is MissFisherRouter router) router.ResetAcceptance();
+            ResetFishingTravel();
+        }
+        if (state != State && State is CosmicState.GatherLoop or CosmicState.DualLoop or CosmicState.FishLoop)
+            EndGatherTravel();
         State = state;
         _queue.Clear();
         StatusText = StateName(state);
@@ -333,6 +363,18 @@ public sealed partial class CosmicEngine
         if (_clock is SystemClock sc)
             sc.Frame++;
         _store.Tick(_clock.UtcNow);
+        if (IsRunning && _game.PlayerAvailable && _fisher is MissFisherRouter router)
+            router.ObserveAcceptance(_game.CurrentMissionId);
+        if (_fisher is MissFisherRouter { Owned: true } mf)
+        {
+            mf.Tick(_game.PlayerAvailable ? _game.CurrentMissionId : (ushort)0);
+            if (mf.StopFailed && IsRunning)
+            {
+                StopWithNotice(mf.Fault!);
+                return;
+            }
+            if (mf.Stopping) return;
+        }
 
         if (!_game.PlayerAvailable)
         {
@@ -366,6 +408,12 @@ public sealed partial class CosmicEngine
         if (!IsRunning)
             return;
 
+        if (_loop != null && (_game.CurrentMissionId is var current && current != 0 && current != _loop.Current.MissionId
+            || Catalog.Get(_loop.Current.MissionId)?.TerritoryId != _game.TerritoryId))
+        {
+            StopWithNotice("当前任务或星球与自定义循环不符，已停止。");
+            return;
+        }
         if (!WatchProgress())
             return;
         UpdatePluginPauses();
@@ -462,6 +510,7 @@ public sealed partial class CosmicEngine
         RunMode.Leveling => "练级模式",
         RunMode.AllGold => "全金模式",
         RunMode.Agenda => "议程模式",
+        RunMode.MissionLoop => "自定义任务循环",
         _ => m.ToString(),
     };
 

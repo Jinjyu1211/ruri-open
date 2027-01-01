@@ -38,6 +38,19 @@ public readonly record struct ExchangeEntry(int Row, uint ItemId, int Quantity, 
 
 public readonly record struct MapMarkerInfo(uint IconId, Vector3 Position);
 
+public enum CosmicConsumableKind : byte
+{
+    /// <summary>ItemUICategory 46（食品）。</summary>
+    Food,
+    /// <summary>ItemUICategory 44（药品）。</summary>
+    Medicine,
+    /// <summary>其他使用后获得状态效果的手册/指南类物品（ItemAction.Data[0] 指向有名 Status 行）。</summary>
+    Manual,
+}
+
+/// <summary>One consumable variant the player holds in the main bags (NQ and HQ are separate entries).</summary>
+public sealed record CosmicBagConsumable(uint ItemId, bool IsHq, CosmicConsumableKind Kind, string Name, int Count);
+
 /// <summary>
 /// Every observation and command the cosmic engine needs from the client. The production
 /// implementation reads FFXIVClientStructs/Dalamud on the framework thread; tests use a fake.
@@ -153,6 +166,9 @@ public interface ICosmicGame
     bool SpiritbondReady { get; }
     bool ConsolidateStacks(IReadOnlyList<uint> itemIds);
     bool UseInventoryItem(uint itemId);
+
+    /// <summary>Food/medicine variants held in the main bags, food first (for the craft-profile pickers).</summary>
+    IReadOnlyList<CosmicBagConsumable> ListHeldConsumables() => [];
 
     // World objects
     IReadOnlyList<CosmicObject> Objects(ObjectKindFilter kind);

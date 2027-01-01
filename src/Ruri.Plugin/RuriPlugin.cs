@@ -594,7 +594,7 @@ public sealed partial class RuriPlugin : IDalamudPlugin
             _cosmicHost = new Ruri.Cosmic.Hosting.CosmicHost(
                 pluginInterface, framework, clientState, objectTable, condition, gameGui, dataManager, textureProvider, log,
                 commandManager, _windowSystem, _recipeProvider, _inventoryProvider, _gameStateProvider, _securityGuard,
-                _emergencyStop, _craftActionExecutor, nativeSessionRunner, craftPreflightEvaluator, _logger,
+                _emergencyStop, _craftActionExecutor, nativeSessionRunner, craftPreflightEvaluator, craftingConsumables, _logger,
                 () => _configuration.CollectableTier, builtInFishingService, () => _configuration.UiTheme);
             var gatherStepExecutor = new GatherStepExecutor(
                 () => _gatherBuddyService,

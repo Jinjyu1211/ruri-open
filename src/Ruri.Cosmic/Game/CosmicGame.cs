@@ -857,6 +857,68 @@ public sealed unsafe class CosmicGame : ICosmicGame
     /// <summary>Mission items held in the cosmo pouch (InventoryType 5000/5001).</summary>
     private static readonly InventoryType[] PouchTypes = [InventoryType.Cosmopouch1, InventoryType.Cosmopouch2];
 
+    private static readonly InventoryType[] MainBagTypes =
+        [InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4];
+
+    private const uint FoodUICategoryId = 46;
+    private const uint MedicineUICategoryId = 44;
+
+    /// <summary>
+    /// Held consumable variants in the main bags: food (46), medicine (44), and manual/guide items
+    /// (everything else whose ItemAction grants a named Status — the same rule CosmicHost uses to
+    /// recognise the craft manuals). Food first, then medicine, then manuals, each by name.
+    /// </summary>
+    public IReadOnlyList<CosmicBagConsumable> ListHeldConsumables()
+    {
+        var inv = InventoryManager.Instance();
+        var sheet = _data.GetExcelSheet<Item>();
+        var statusSheet = _data.GetExcelSheet<Lumina.Excel.Sheets.Status>();
+        if (inv == null || sheet == null || statusSheet == null)
+            return [];
+
+        var held = new Dictionary<(uint ItemId, bool IsHq), int>();
+        foreach (var type in MainBagTypes)
+        {
+            var bag = inv->GetInventoryContainer(type);
+            if (bag == null || !bag->IsLoaded)
+                continue;
+            for (var i = 0; i < bag->Size; i++)
+            {
+                var item = bag->GetInventorySlot(i);
+                if (item == null || item->ItemId == 0 || item->Quantity <= 0)
+                    continue;
+                var key = (item->ItemId, item->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality));
+                held[key] = held.GetValueOrDefault(key) + item->Quantity;
+            }
+        }
+
+        var list = new List<(CosmicBagConsumable Entry, CosmicConsumableKind Kind)>(held.Count);
+        foreach (var (key, count) in held)
+        {
+            if (sheet.GetRowOrDefault(key.ItemId) is not { } row)
+                continue;
+            var kind = row.ItemUICategory.RowId switch
+            {
+                FoodUICategoryId => CosmicConsumableKind.Food,
+                MedicineUICategoryId => CosmicConsumableKind.Medicine,
+                _ when row.ItemAction.IsValid
+                    && statusSheet.GetRowOrDefault(row.ItemAction.Value.Data[0]) is { Name.IsEmpty: false }
+                    => CosmicConsumableKind.Manual,
+                _ => (CosmicConsumableKind?)null,
+            };
+            if (kind is not { } resolved)
+                continue;
+            list.Add((new CosmicBagConsumable(key.ItemId, key.IsHq, resolved, row.Name.ExtractText(), count), resolved));
+        }
+
+        return list
+            .OrderBy(x => x.Kind)
+            .ThenBy(x => x.Entry.Name)
+            .ThenByDescending(x => x.Entry.IsHq)
+            .Select(x => x.Entry)
+            .ToList();
+    }
+
     private static readonly InventoryType[] ArmouryTypes =
     [
         InventoryType.ArmoryMainHand, InventoryType.ArmoryOffHand, InventoryType.ArmoryHead, InventoryType.ArmoryBody,

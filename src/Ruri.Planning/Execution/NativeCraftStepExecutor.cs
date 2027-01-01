@@ -37,6 +37,7 @@ public sealed record NativeCraftExecutionOptions(
 
     /// <summary>Use observed mission state for quality planning. Recipe minimums remain mandatory.</summary>
     public bool UseLiveMissionSolver { get; init; }
+    public Func<CancellationToken, Task<string?>>? PrepareMissionConsumables { get; init; }
 
     /// <summary>
     /// Qualities a step aims for, best first (cosmic missions score by quality but take any). The
@@ -325,7 +326,14 @@ public sealed class NativeCraftStepExecutor : IPlanStepExecutor
             }
 
             gameState = _gameStateProvider.GetState();
-            if (!takeOver && _useConsumables() && Ruri.Core.Execution.CraftInPlace.ConsumablesAllowed && _consumableService is not null)
+            if (!takeOver && _options.PrepareMissionConsumables is { } prepareMission)
+            {
+                if (await prepareMission(cancellationToken).ConfigureAwait(false) is { } error)
+                    return PlanStepExecutionResult.Rejected($"宇宙制作前准备失败：{error}");
+                cancellationToken.ThrowIfCancellationRequested();
+                gameState = _gameStateProvider.GetState();
+            }
+            else if (!takeOver && _useConsumables() && Ruri.Core.Execution.CraftInPlace.ConsumablesAllowed && _consumableService is not null)
             {
                 var ownBefore = OwnCount(step);
                 var preparation = await _consumableService.PrepareAsync(

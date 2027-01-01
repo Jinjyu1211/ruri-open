@@ -34,9 +34,9 @@ public sealed partial class RuriPlugin
                 return null;
             var engine = module.Engine;
             var dependencies = new List<CosmicDependency>();
-            foreach (var (name, purpose, required, available) in module.Dependencies())
-                dependencies.Add(new CosmicDependency(name, purpose, required, available));
-            return new CosmicUiStatus(engine.IsRunning, engine.LiveEnabled, engine.StatusText, engine.LastStopReason, dependencies);
+            foreach (var (name, purpose, required, available, status) in module.Dependencies())
+                dependencies.Add(new CosmicDependency(name, purpose, required, available, status));
+            return new CosmicUiStatus(engine.IsRunning, engine.LiveEnabled, engine.StatusText, engine.DisplayStopReason, dependencies);
         }
     }
 

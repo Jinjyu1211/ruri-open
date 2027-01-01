@@ -12,6 +12,7 @@ public enum RunMode : byte
     Leveling,
     AllGold,
     Agenda,
+    MissionLoop,
 }
 
 public enum ProvisionalKind : byte
@@ -142,6 +143,7 @@ public sealed class MissionSettings
     public TurnInGoal Goal { get; set; } = TurnInGoal.Gold;
     public int MasterScoreTarget { get; set; } = 1000;
     public int MasterCraftTarget { get; set; } = 6;
+    public bool ForceRuriFishing { get; set; }
     public bool UseBuiltinFishing { get; set; }
     public string FishingPresetName { get; set; } = string.Empty;
     public MissionStats Stats { get; set; } = new();
@@ -227,6 +229,15 @@ public sealed class ShopEntry
     public int KeepStock { get; set; }
     public int BuyCount { get; set; }
     public bool Continuous { get; set; }
+}
+
+public sealed record MissionLoopEntry(byte Job, ushort MissionId, int Count = 1, bool SkipUnavailable = false);
+
+public sealed class MissionLoopProfile
+{
+    public string Name { get; set; } = "默认方案";
+    public int Rounds { get; set; } = 1;
+    public List<MissionLoopEntry> Entries { get; set; } = [];
 }
 
 public sealed class AgendaEntry
@@ -429,8 +440,11 @@ public sealed class UiSettings
 }
 
 /// <summary>Everything the cosmic module persists, in its own file (ruri-cosmic.json).</summary>
+public enum CosmicFishingEngine { PreferMissFisher, MissFisherOnly, BuiltIn }
+
 public sealed class CosmicConfiguration
 {
+    public CosmicFishingEngine FishingEngine { get; set; } = CosmicFishingEngine.PreferMissFisher;
     public const int CurrentVersion = 1;
 
     public int Version { get; set; } = CurrentVersion;
@@ -460,6 +474,10 @@ public sealed class CosmicConfiguration
     public bool SwitchJobForResearch { get; set; }
     public byte ResearchCombatJob { get; set; }
     public bool StylistAfterResearch { get; set; } = true;
+    public List<MissionLoopProfile> MissionLoops { get; set; } = [new()];
+    public int MissionLoopIndex { get; set; }
+    [JsonIgnore] public MissionLoopProfile? SelectedLoop => MissionLoops.ElementAtOrDefault(MissionLoopIndex);
+
     public List<AgendaEntry> Agenda { get; set; } = [];
     public List<AgendaProfile> SavedAgendas { get; set; } = [];
 

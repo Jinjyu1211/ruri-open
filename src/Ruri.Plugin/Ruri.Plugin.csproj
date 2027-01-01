@@ -5,7 +5,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>Ruri</RootNamespace>
     <AssemblyName>ruri</AssemblyName>
-    <Version>0.1.9.8</Version>
+    <Version>0.1.9.9</Version>
     <Authors>Jinyu（原作者：kano）</Authors>
     <Description>改版自 kano 的插件，接入 SirenCraft。</Description>
     <OutputPath>bin\$(Configuration)\</OutputPath>

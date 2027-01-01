@@ -244,8 +244,9 @@ public sealed partial class CosmicEngine
         {
             if (_scoreBeforeTurnIn < 0)
                 _scoreBeforeTurnIn = _game.ClassScore(SelectedJob) ?? -1;
-            if (Live("交付任务"))
-                _game.ReportMission();
+            var reportedRank = _game.CurrentRank;
+            if (Live("交付任务") && _game.ReportMission() && reportedRank is not (MissionRank.None or MissionRank.Failed))
+                _loopReported = id;
         }
 
         return StepStatus.Pending;
@@ -293,6 +294,7 @@ public sealed partial class CosmicEngine
             if (_game.Condition(CosmicCondition.OccupiedInQuestEvent) || _game.Condition(CosmicCondition.OccupiedInEvent))
             {
                 _criticalInteracted = true;
+                _loopReported = _game.CurrentMissionId;
                 return StepStatus.Pending;
             }
 
@@ -314,6 +316,7 @@ public sealed partial class CosmicEngine
     {
         RefreshCompletion();
         _criticalInteracted = false;
+        CountLoopDelivery();
         var m = Catalog.Get(_previousMissionId);
         if (m != null)
         {
@@ -354,7 +357,7 @@ public sealed partial class CosmicEngine
         if (!_game.WksLoaded)
             return StepStatus.Pending;
         RefreshCompletion();
-        if (Config.DisableAfterGold && Catalog.Get(_previousMissionId) is { } m)
+        if (_loop == null && Config.DisableAfterGold && Catalog.Get(_previousMissionId) is { } m)
         {
             var (disable, enable) = TurnInRules.AfterGold(m, Catalog, CompletionOf, Config.KeepRankAAndBelow);
             foreach (var id in disable)
@@ -426,6 +429,7 @@ public sealed partial class CosmicEngine
         var id = _game.CurrentMissionId;
         if (id == 0)
         {
+            CountLoopDelivery();
             if (!_forcedAbandon && Catalog.Get(_previousMissionId) is { } m)
             {
                 var stats = Config.MissionOrDefault(m.Id).Stats;
@@ -476,8 +480,8 @@ public sealed partial class CosmicEngine
                 _pendingTier = TurnInRules.TierFor(mm, rank);
             if (_scoreBeforeTurnIn < 0)
                 _scoreBeforeTurnIn = _game.ClassScore(SelectedJob) ?? -1;
-            if (Live("报告任务"))
-                _game.ReportMission();
+            if (Live("报告任务") && _game.ReportMission() && rank != MissionRank.Failed && !_forcedAbandon)
+                _loopReported = id;
         }
         else if (Live("放弃任务"))
         {

@@ -46,6 +46,41 @@ public sealed class NativeCraftStepExecutorTests
     }
 
     [Fact]
+    public async Task CosmicLive_WaitsForMedicineAndReadsUpdatedStatsBeforeOpening()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var confirmed = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fixture = new Fixture(liveMission: true, missionPreparation: ct =>
+        {
+            entered.TrySetResult();
+            return confirmed.Task.WaitAsync(ct);
+        });
+        fixture.Runner.OnSuccess = () => fixture.Inventory.Add(50, 1, 0);
+        var running = fixture.Executor.ExecuteAsync(fixture.Step);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(0, fixture.ActionExecutor.OpenCount);
+        fixture.GameState.State = fixture.GameState.State with { MaxCraftingPoints = 776 };
+        confirmed.SetResult(null);
+        var result = await running;
+        Assert.Equal(PlanStepExecutionDisposition.Completed, result.Disposition);
+        Assert.Equal(776, Assert.Single(fixture.Runner.Crafts).StatCP);
+    }
+
+    [Fact]
+    public async Task CosmicLive_RechecksEachItemAndStopsWhenMedicineIsMissing()
+    {
+        var checks = 0;
+        var fixture = new Fixture(liveMission: true, missionPreparation: _ =>
+            Task.FromResult<string?>(++checks == 1 ? null : "缺少魔匠药液 HQ"));
+        fixture.Runner.OnSuccess = () => fixture.Inventory.Add(50, 1, 0);
+        var result = await fixture.Executor.ExecuteAsync(fixture.Step with { Quantity = 2 });
+        Assert.Equal(PlanStepExecutionDisposition.Rejected, result.Disposition);
+        Assert.Contains("缺少魔匠药液 HQ", result.Detail);
+        Assert.Equal(2, checks);
+        Assert.Single(fixture.Runner.Crafts);
+    }
+
+    [Fact]
     public async Task CosmicLive_MissingMandatoryQualityDoesNotCountAsSuccess()
     {
         var fixture = new Fixture(liveMission: true, minimumQuality: 100, qualityTargets: [100, 70]);
@@ -771,6 +806,7 @@ public sealed class NativeCraftStepExecutorTests
             Func<CancellationToken, Task<string?>>? repairGear = null,
             bool ignoreFullBag = false,
             bool liveMission = false,
+            Func<CancellationToken, Task<string?>>? missionPreparation = null,
             int minimumQuality = 0,
             IReadOnlyList<int>? qualityTargets = null,
             uint requiredItem = 0,
@@ -802,6 +838,7 @@ public sealed class NativeCraftStepExecutorTests
                 {
                     IgnoreFullBag = ignoreFullBag,
                     UseLiveMissionSolver = liveMission,
+                    PrepareMissionConsumables = missionPreparation,
                     QualityTargets = qualityTargets is null ? null : _ => qualityTargets,
                 },
                 Consumables,

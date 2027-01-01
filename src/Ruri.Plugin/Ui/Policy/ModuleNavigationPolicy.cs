@@ -170,7 +170,7 @@ internal sealed record CosmicUiStatus(
     string? LastStopReason,
     IReadOnlyList<CosmicDependency> Dependencies);
 
-internal readonly record struct CosmicDependency(string Name, string Purpose, bool Required, bool Available);
+internal readonly record struct CosmicDependency(string Name, string Purpose, bool Required, bool Available, string? Status = null);
 
 internal readonly record struct CosmicSummary(string Chip, LuminTone Tone, string Headline, string? Warning);
 

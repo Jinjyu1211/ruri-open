@@ -62,6 +62,11 @@ public sealed partial class CosmicMainWindow
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("自定义任务循环"))
+        {
+            DrawMissionLoop();
+            ImGui.EndTabItem();
+        }
         ImGui.EndTabBar();
     }
 

@@ -75,7 +75,21 @@ public sealed class CosmicModule : IDisposable
         Game = new CosmicGame(services.ClientState, services.Objects, services.Condition, services.GameGui, services.Targets,
             services.Chat, services.Data, services.PluginInterface, services.GameConfig, Log.Error);
         _effects = new CosmicSideEffects(services.PluginInterface, Log.Warn);
-        Engine = new CosmicEngine(Game, new VnavmeshNavigation(services.PluginInterface), crafter, new CosmicFisherBridge(fisherPort, fishingSettings),
+        var pi = services.PluginInterface;
+        var running = pi.GetIpcSubscriber<bool>("MissFisher.Manager.IsRunning");
+        var paused = pi.GetIpcSubscriber<bool>("MissFisher.Manager.AngleWindowState.IsPaused");
+        var preparing = pi.GetIpcSubscriber<bool>("MissFisher.Manager.AngleWindowState.IsAutoPreparing");
+        var waiting = pi.GetIpcSubscriber<bool>("MissFisher.Manager.AngleWindowState.IsWaiting");
+        MfState ReadMf()
+        {
+            if (!services.Commands.Commands.ContainsKey("/mf")) return MfState.Missing;
+            return MissFisherRouter.ReadSession(running.InvokeFunc, paused.InvokeFunc,
+                preparing.InvokeFunc, waiting.InvokeFunc);
+        }
+
+        var fisher = new MissFisherRouter(new CosmicFisherBridge(fisherPort, fishingSettings),
+            () => Store.Config, ReadMf, line => services.Commands.ProcessCommand(line), () => DateTime.UtcNow, s => Log.Info(s));
+        Engine = new CosmicEngine(Game, new VnavmeshNavigation(services.PluginInterface), crafter, fisher,
             Store, catalog, scores, routes, spots, new SystemClock(), Log, _effects)
         {
             LiveEnabled = Store.Config.LiveEnabled,
@@ -209,17 +223,23 @@ public sealed class CosmicModule : IDisposable
         Game.Print(_redAlertText);
     }
 
-    public IReadOnlyList<(string Name, string Purpose, bool Required, bool Available)> Dependencies()
-        =>
+    public IReadOnlyList<(string Name, string Purpose, bool Required, bool Available, string? Status)> Dependencies()
+    {
+        var plugin = _s.PluginInterface.InstalledPlugins.FirstOrDefault(p =>
+            string.Equals(p.InternalName, "MissFisher", StringComparison.OrdinalIgnoreCase));
+        var mf = ((MissFisherRouter)Engine.Fisher).DependencyStatus(plugin != null, plugin?.IsLoaded == true);
+        return
         [
             (Game.IsPluginLoaded("Navex") ? "Navex" : Game.IsPluginLoaded("vnavmesh") ? "vnavmesh" : "Navex / vnavmesh", "寻路（采集、钓鱼、Hub 活动）", true,
-                Game.IsPluginLoaded("Navex") || Game.IsPluginLoaded("vnavmesh")),
-            ("Stylist", "练级/研究交付后重新装备工具", false, _effects.StylistAvailable),
-            ("NotificationMaster", "停止时通知", false, _effects.NotificationMasterAvailable),
-            ("TextAdvance", "接/放弃任务时自动暂停", false, Game.IsPluginLoaded("TextAdvance")),
-            ("YesAlready", "接/放弃任务时自动暂停", false, Game.IsPluginLoaded("YesAlready")),
-            ("PandorasBox", "运行期间临时关闭冲突特性", false, Game.IsPluginLoaded("PandorasBox")),
+                Game.IsPluginLoaded("Navex") || Game.IsPluginLoaded("vnavmesh"), null),
+            ("MissFisher (MF)", "捕鱼人宇宙探索任务预设", Store.Config.FishingEngine == CosmicFishingEngine.MissFisherOnly, mf.Available, mf.Label),
+            ("Stylist", "练级/研究交付后重新装备工具", false, _effects.StylistAvailable, null),
+            ("NotificationMaster", "停止时通知", false, _effects.NotificationMasterAvailable, null),
+            ("TextAdvance", "接/放弃任务时自动暂停", false, Game.IsPluginLoaded("TextAdvance"), null),
+            ("YesAlready", "接/放弃任务时自动暂停", false, Game.IsPluginLoaded("YesAlready"), null),
+            ("PandorasBox", "运行期间临时关闭冲突特性", false, Game.IsPluginLoaded("PandorasBox"), null),
         ];
+    }
 
     // ---------------------------------------------------------------- commands
 

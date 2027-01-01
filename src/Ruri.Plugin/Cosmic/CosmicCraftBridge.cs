@@ -18,6 +18,8 @@ internal sealed class CosmicQualityTargets
 {
     private readonly ConcurrentDictionary<uint, IReadOnlyList<int>> _byRecipe = new();
 
+    public CraftProfile Profile { get; set; } = new();
+
     public void Set(uint recipeId, IReadOnlyList<int> targets) => _byRecipe[recipeId] = targets;
 
     public IReadOnlyList<int> For(PlanStep step) => _byRecipe.TryGetValue(step.RecipeId, out var targets) ? targets : [];
@@ -37,7 +39,6 @@ internal sealed class CosmicCraftBridge : ICosmicCrafter, IDisposable
     private readonly Action<IReadOnlyCollection<uint>> _trackItems;
     private readonly Func<uint, IReadOnlyCollection<uint>> _recipeItems;
     private readonly CraftProofQueue _proofs;
-    private readonly Func<CraftProfile, CancellationToken, Task> _prepareConsumables;
     private readonly ILogger _logger;
     private readonly Action<Ruri.Cosmic.Logic.TempActionPlan?> _beginTempActions;
     private CancellationTokenSource? _cts;
@@ -50,7 +51,6 @@ internal sealed class CosmicCraftBridge : ICosmicCrafter, IDisposable
         Func<(int Craftsmanship, int Control, int Cp)> stats,
         Func<uint, IReadOnlyCollection<uint>> recipeItems,
         Action<IReadOnlyCollection<uint>> trackItems,
-        Func<CraftProfile, CancellationToken, Task> prepareConsumables,
         Action<Ruri.Cosmic.Logic.TempActionPlan?> beginTempActions,
         ILogger logger)
     {
@@ -59,7 +59,6 @@ internal sealed class CosmicCraftBridge : ICosmicCrafter, IDisposable
         _targets = targets;
         _recipeItems = recipeItems;
         _trackItems = trackItems;
-        _prepareConsumables = prepareConsumables;
         _logger = logger;
         _proofs = new CraftProofQueue(
             stats,
@@ -107,6 +106,7 @@ internal sealed class CosmicCraftBridge : ICosmicCrafter, IDisposable
             OutputQuantity = request.Count,
             RequireHq = false,
         };
+        _targets.Profile = request.Profile.Clone();
         _targets.Set(request.RecipeId, request.QualityTargets);
         _trackItems(_recipeItems(request.RecipeId));
         _beginTempActions(Ruri.Cosmic.Logic.CraftTempActionPolicy.PlanFor(
@@ -115,7 +115,6 @@ internal sealed class CosmicCraftBridge : ICosmicCrafter, IDisposable
         {
             try
             {
-                await _prepareConsumables(request.Profile, token).ConfigureAwait(false);
                 var result = await _executor.ExecuteAsync(step, token).ConfigureAwait(false);
                 if (result.Disposition != PlanStepExecutionDisposition.Completed)
                     Volatile.Write(ref _lastError, $"{result.Disposition}: {result.Detail}");

@@ -21,12 +21,14 @@ public sealed class CosmicEngineTests
         public FakeCosmicLog Log { get; } = new();
         public CosmicEngine Engine { get; }
 
-        public Rig(params MissionInfo[] missions)
+        public Rig(params MissionInfo[] missions) : this(null, missions) { }
+
+        public Rig(Func<Rig, CosmicConfiguration, ICosmicFisher>? wrap, params MissionInfo[] missions)
         {
             var catalog = new MissionCatalog(missions);
             var store = new CosmicConfigStore(null);
             CosmicConfigMigration.PatchForCatalog(store.Config, catalog, _ => false);
-            Engine = new CosmicEngine(Game, Nav, Crafter, Fisher, store, catalog, new MissionScoreTable(), new RouteStore(null),
+            Engine = new CosmicEngine(Game, Nav, Crafter, wrap?.Invoke(this, store.Config) ?? Fisher, store, catalog, new MissionScoreTable(), new RouteStore(null),
                 new FishingSpotStore(null), Clock, Log);
             Game.Now = () => Clock.UtcNow;
         }
@@ -897,9 +899,385 @@ public sealed class CosmicEngineTests
     ];
 
     /// <summary>The board window is open and shows basic, provisional and critical lists; the missions given are ticked.</summary>
-    private static Rig BoardRig(params ushort[] enabled)
+    [Fact]
+    public void MissionLoop_SwitchesAfterConfirmedDelivery()
     {
-        var rig = new Rig(BoardMissions());
+        var rig = BoardRig();
+        rig.Engine.Config.Mode = RunMode.MissionLoop;
+        rig.Engine.Config.SelectedLoop!.Entries.AddRange([new(8, BasicId), new(9, OtherJobWeatherId)]);
+        rig.Game.EquipWorks = true;
+        rig.Game.ReadyAddons.Add(MissionInfoAddon);
+        Assert.True(rig.Engine.Start());
+        foreach (var id in new[] { BasicId, OtherJobWeatherId })
+        {
+            rig.RunUntil(() => rig.Game.CurrentMissionId == id, 1200);
+            rig.Game.CurrentRank = MissionRank.Gold;
+            var reports = rig.Game.ReportCalls.Count;
+            rig.RunUntil(() => rig.Game.ReportCalls.Count > reports, 1200);
+            rig.Game.CurrentMissionId = 0;
+        }
+        rig.RunUntil(() => !rig.Engine.IsRunning);
+        Assert.Equal(new ushort[] { BasicId, OtherJobWeatherId }, rig.Game.Initiated);
+    }
+
+    [Fact]
+    public void MissionLoop_SkipsOnlyWhenConfigured()
+    {
+        var profile = new MissionLoopProfile { Rounds = 0, Entries = [new(8, 10, 2), new(9, 40, 1, true)] };
+        var run = new MissionLoopRun(profile);
+        profile.Entries.Clear();
+        run.Delivered(40);
+        run.Delivered(10);
+        Assert.True(run.Unavailable());
+        Assert.Equal(1, run.Done);
+        run.Delivered(10);
+        Assert.False(run.Unavailable());
+        Assert.Equal(2, run.Round);
+        Assert.False(run.Finished);
+        Assert.Equal(2, run.Deliveries);
+        var idle = new MissionLoopRun(new() { Rounds = 2, Entries = [new(8, 10, 1, true)] });
+        Assert.True(idle.Unavailable());
+        Assert.False(idle.Unavailable());
+        Assert.True(idle.Finished);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissionLoop_MissingTaskNeverFallsBackToEnabledTask(bool skip)
+    {
+        var rig = BoardRig(BasicId);
+        rig.Game.BoardTabs[1] = [OtherJobWeatherId];
+        rig.Engine.Config.Mode = RunMode.MissionLoop;
+        if (!skip) rig.Game.BoardTabs[0] = [];
+        rig.Engine.Config.SelectedLoop!.Entries.Add(new(8, skip ? WeatherId : BasicId, 1, skip));
+        Assert.True(rig.Engine.Start());
+        rig.RunUntil(() => skip ? !rig.Engine.IsRunning : rig.Engine.State == CosmicState.WaitSpecial, 1200);
+        Assert.Empty(rig.Game.Initiated);
+        if (!skip)
+        {
+            rig.Game.BoardTabs[0] = [BasicId];
+            rig.RunUntil(() => rig.Game.Initiated.Count > 0, 2400);
+            Assert.Equal(BasicId, rig.Game.Initiated[0]);
+        }
+    }
+
+    [Fact]
+    public void Gather_EnteringCircleStopsTravelBeforeAccept()
+    {
+        var m = new MissionInfo
+        {
+            Id = BasicId, Name = "Mining", Jobs = [CosmicJobs.Miner], TerritoryId = Sinus,
+            Rank = 1, Traits = MissionTraits.Gather, GatherMarkerId = 1, MarkerRadius = 30, MarkerX = 100,
+        };
+        var rig = SetupBoard(new Rig(m), BasicId);
+        rig.Game.JobId = CosmicJobs.Miner;
+        rig.Nav.AllowMovement = true;
+        Assert.True(rig.Engine.Start());
+        rig.RunUntil(() => rig.Nav.IsRunning, 1200);
+        rig.Game.Position = new(76, 0, 0);
+        rig.RunUntil(() => rig.Game.InitiateCalls > 0, 1200);
+        Assert.False(rig.Nav.IsRunning);
+        Assert.True(rig.Nav.StopCalls > 0);
+    }
+
+    [Fact]
+    public void MF_IdleIgnoresPresetWindowFlags()
+    {
+        Assert.Equal(MfState.Idle, MissFisherRouter.ReadSession(() => false, () => true, () => true, () => true));
+        Assert.Equal(MfState.Waiting, MissFisherRouter.ReadSession(() => true, () => false, () => false, () => true));
+        Assert.Equal(MfState.Running, MissFisherRouter.ReadSession(() => true, () => false, () => false, () => false));
+    }
+
+    [Theory]
+    [InlineData(MissionTraits.TimeBound)]
+    [InlineData(MissionTraits.WeatherBound)]
+    [InlineData(MissionTraits.Sequential)]
+    [InlineData(MissionTraits.Critical)]
+    [InlineData(MissionTraits.Master)]
+    public void MissionLoop_EnforcesConditionalSkipOnSavedPlans(MissionTraits trait)
+    {
+        var plan = new MissionLoopProfile { Entries = [new(8, 10, 3), new(8, 11)] };
+        var run = new MissionLoopRun(plan, new MissionCatalog([Mission(10, [8], traits: trait), Mission(11, [8])]));
+        Assert.False(run.Unavailable());
+        Assert.Equal(11, run.Current.MissionId);
+        Assert.True(run.Unavailable());
+        Assert.Equal(1, run.Skipped);
+    }
+
+    [Fact]
+    public void MissionLoop_MissingWeatherTaskContinuesToRegularTask()
+    {
+        var rig = BoardRig();
+        rig.Game.BoardTabs[1] = [];
+        rig.Engine.Config.Mode = RunMode.MissionLoop;
+        rig.Engine.Config.SelectedLoop!.Entries.AddRange([new(8, WeatherId), new(8, BasicId)]);
+        Assert.True(rig.Engine.Start());
+        rig.RunUntil(() => rig.Game.Initiated.Count > 0, 1200);
+        Assert.Equal(BasicId, rig.Game.Initiated.Single());
+    }
+
+    [Fact]
+    public void MissionLoop_ClosedTimeWindowOverridesStaleBoard()
+    {
+        var timed = new MissionInfo
+        {
+            Id = WeatherId, Name = "Timed", Jobs = [8], TerritoryId = Sinus, Rank = 2,
+            Traits = MissionTraits.Craft | MissionTraits.TimeBound, StartHour = 22, EndHour = 2,
+        };
+        var rig = SetupBoard(new Rig(CraftMission(), timed));
+        rig.Clock.UtcNow = DateTime.UnixEpoch.AddSeconds(12 * 175);
+        rig.Engine.Config.Mode = RunMode.MissionLoop;
+        rig.Engine.Config.SelectedLoop!.Entries.AddRange([new(8, WeatherId), new(8, BasicId)]);
+        Assert.True(rig.Engine.Start());
+        rig.RunUntil(() => rig.Game.Initiated.Count > 0, 1200);
+        Assert.Equal(BasicId, rig.Game.Initiated.Single());
+    }
+
+    [Fact]
+    public void MissionLoop_RefusedTemporaryTaskIsNotSpammed()
+    {
+        var rig = BoardRig();
+        rig.Game.AcceptMissions = false;
+        rig.Engine.Config.Mode = RunMode.MissionLoop;
+        rig.Engine.Config.SelectedLoop!.Entries.Add(new(8, WeatherId));
+        Assert.True(rig.Engine.Start());
+        rig.RunUntil(() => !rig.Engine.IsRunning, 1200);
+        Assert.Equal(WeatherId, rig.Game.Initiated.Single());
+    }
+
+    private sealed class MfRig
+    {
+        public MfState State = MfState.Idle;
+        public List<string> Lines { get; } = [];
+        public ICosmicFisher Wrap(Rig rig, CosmicConfiguration cfg) =>
+            new MissFisherRouter(rig.Fisher, () => cfg, () => State,
+                cmd => { Lines.Add(cmd); return true; }, () => rig.Clock.UtcNow, _ => { });
+    }
+
+    [Fact]
+    public void MF_DependencyChecksInstallationCommandsAndLiveStateWithoutStarting()
+    {
+        var mf = new MfRig();
+        var rig = new Rig(mf.Wrap, CraftMission());
+        var router = Assert.IsType<MissFisherRouter>(rig.Engine.Fisher);
+        Assert.Equal((false, "未安装"), router.DependencyStatus(false, false));
+        Assert.Equal((false, "未启用"), router.DependencyStatus(true, false));
+        Assert.Equal((true, "已加载 · 待机"), router.DependencyStatus(true, true));
+        mf.State = MfState.Running;
+        rig.Run(20);
+        Assert.Equal((true, "运行中"), router.DependencyStatus(true, true));
+        mf.State = MfState.Unknown;
+        rig.Run(20);
+        Assert.Equal((false, "IPC 异常"), router.DependencyStatus(true, true));
+        mf.State = MfState.Missing;
+        rig.Run(20);
+        Assert.Equal((false, "命令未注册"), router.DependencyStatus(true, true));
+        Assert.Empty(mf.Lines);
+    }
+
+    private static Rig AutoFishingRig(MfRig mf)
+    {
+        var rig = SetupBoard(new Rig(mf.Wrap, Mission(BasicId, [CosmicJobs.Fisher], traits: MissionTraits.Fish, marker: 1)), BasicId);
+        rig.Game.JobId = CosmicJobs.Fisher;
+        rig.Game.ReadyAddons.Add(MissionInfoAddon);
+        rig.Engine.FishingSpots.LoadBuiltIn([new FishingArea
+        {
+            Territory = Sinus, MarkerId = 1, Spots = [new FishingSpot()],
+        }]);
+        Assert.True(rig.Engine.Start());
+        rig.RunUntil(() => rig.Game.CurrentMissionId == BasicId, 1200);
+        mf.State = MfState.Running;
+        rig.Run(180);
+        Assert.Equal(CosmicState.FishLoop, rig.Engine.State);
+        Assert.Empty(mf.Lines);
+        return rig;
+    }
+
+    [Fact]
+    public void MF_AutoStartedOnAcceptDoesNotStartTwice()
+    {
+        var mf = new MfRig();
+        var rig = AutoFishingRig(mf);
+        rig.Game.CastReady = true;
+        rig.Run(60);
+        rig.Game.CurrentRank = MissionRank.Gold;
+        rig.RunUntil(() => mf.Lines.Count > 0);
+        Assert.Equal("/mf stop", mf.Lines.Single());
+    }
+
+    [Fact]
+    public void MF_AutoStartTimeoutRetriesOnlyAfterCastReady()
+    {
+        var mf = new MfRig();
+        var rig = AutoFishingRig(mf);
+        mf.State = MfState.Idle;
+        rig.Run(150);
+        Assert.Empty(mf.Lines);
+        rig.Game.CastReady = true;
+        rig.RunUntil(() => mf.Lines.Count > 0);
+        Assert.Equal("/mf cosmic", mf.Lines.Single());
+        rig.RunUntil(() => rig.Engine.State == CosmicState.Manual, 1200);
+        Assert.Equal(new[] { "/mf cosmic", "/mf stop" }, mf.Lines);
+        Assert.Empty(rig.Engine.NavigationLog);
+    }
+
+    [Fact]
+    public void MF_UsesCosmicOnceAndWaitsForStopBeforeDelivery()
+    {
+        var mf = new MfRig();
+        var rig = FishingRig(mf.Wrap);
+        rig.Game.CastReady = true;
+        rig.RunUntil(() => mf.Lines.Count > 0);
+        Assert.Equal("/mf cosmic", mf.Lines.Single());
+        mf.State = MfState.Preparing;
+        rig.Game.CastReady = false;
+        rig.Run(200);
+        mf.State = MfState.Running;
+        rig.Run(100);
+        rig.Game.CurrentRank = MissionRank.Gold;
+        rig.RunUntil(() => mf.Lines.Contains("/mf stop"));
+        rig.Run(50);
+        Assert.Empty(rig.Game.ReportCalls);
+        mf.State = MfState.Idle;
+        rig.RunUntil(() => rig.Game.ReportCalls.Count > 0);
+        Assert.Equal(2, mf.Lines.Count);
+        Assert.Empty(rig.Engine.NavigationLog);
+        Assert.Equal(0, rig.Fisher.Starts);
+    }
+
+    [Fact]
+    public void MF_StopFailureBlocksTurnIn()
+    {
+        var mf = new MfRig();
+        var rig = FishingRig(mf.Wrap);
+        rig.Game.CastReady = true;
+        rig.RunUntil(() => mf.Lines.Count == 1);
+        mf.State = MfState.Running;
+        rig.Run(50);
+        rig.Game.CurrentRank = MissionRank.Gold;
+        rig.RunUntil(() => !rig.Engine.IsRunning, 800);
+        Assert.Contains("无法确认 MF 已停止", rig.Engine.LastStopReason);
+        Assert.Empty(rig.Game.ReportCalls);
+        Assert.Equal(new[] { "/mf cosmic", "/mf stop" }, mf.Lines);
+    }
+
+    [Fact]
+    public void MF_ExistingSessionIsNotStoppedByRuri()
+    {
+        var mf = new MfRig { State = MfState.Waiting };
+        var rig = FishingRig(mf.Wrap);
+        rig.Game.CastReady = true;
+        rig.RunUntil(() => rig.Engine.State == CosmicState.Manual);
+        rig.Engine.Stop();
+        Assert.Empty(mf.Lines);
+        Assert.Empty(rig.Engine.NavigationLog);
+    }
+
+    [Fact]
+    public void MF_PerMissionOverrideUsesLocal()
+    {
+        var mf = new MfRig();
+        var rig = FishingRig(mf.Wrap);
+        rig.Engine.Config.MissionOrDefault(94).ForceRuriFishing = true;
+        rig.Game.CastReady = true;
+        rig.RunUntil(() => rig.Fisher.Starts == 1);
+        rig.Engine.Stop();
+        Assert.Empty(mf.Lines);
+    }
+
+    [Fact]
+    public void MF_TimeoutStopsWithoutMovingOrStartingLocal()
+    {
+        var mf = new MfRig();
+        var rig = FishingRig(mf.Wrap);
+        rig.Engine.Config.MissionOrDefault(94).FishingPresetName = "stell94";
+        rig.Game.CastReady = true;
+        rig.RunUntil(() => rig.Engine.State == CosmicState.Manual, 1200);
+        Assert.Equal(new[] { "/mf preset stell94", "/mf stop" }, mf.Lines);
+        Assert.Empty(rig.Engine.NavigationLog);
+        Assert.Equal(0, rig.Fisher.Starts);
+    }
+
+    [Theory]
+    [InlineData((int)MfState.Missing, CosmicFishingEngine.PreferMissFisher, true)]
+    [InlineData((int)MfState.Idle, CosmicFishingEngine.BuiltIn, true)]
+    [InlineData((int)MfState.Missing, CosmicFishingEngine.MissFisherOnly, false)]
+    [InlineData((int)MfState.Running, CosmicFishingEngine.PreferMissFisher, false)]
+    [InlineData((int)MfState.Unknown, CosmicFishingEngine.PreferMissFisher, false)]
+    [InlineData((int)MfState.Paused, CosmicFishingEngine.PreferMissFisher, false)]
+    public void MF_DoesNotTakeOverExternalSessionsOrStartTwoEngines(int state, CosmicFishingEngine mode, bool local)
+    {
+        var mf = new MfRig { State = (MfState)state };
+        var rig = FishingRig(mf.Wrap);
+        rig.Engine.Config.FishingEngine = mode;
+        rig.Game.CastReady = true;
+        rig.RunUntil(() => rig.Engine.State == CosmicState.Manual || rig.Fisher.Starts > 0);
+        rig.Engine.Stop();
+        Assert.Equal(local ? 1 : 0, rig.Fisher.Starts);
+        Assert.Empty(mf.Lines);
+    }
+
+    private static Rig FishingRig(Func<Rig, CosmicConfiguration, ICosmicFisher>? wrap = null)
+    {
+        var rig = new Rig(wrap, Mission(94, [CosmicJobs.Fisher], traits: MissionTraits.Fish, marker: 1));
+        rig.Game.JobId = CosmicJobs.Fisher;
+        rig.Game.CurrentMissionId = 94;
+        rig.Game.ReadyAddons.Add(MissionInfoAddon);
+        rig.Engine.LiveEnabled = true;
+        rig.Nav.AllowMovement = true;
+        Assert.True(rig.Engine.Start());
+        return rig;
+    }
+
+    [Fact]
+    public void Fishing_WaitsForStationaryCastAndNeverMovesDuringStartup()
+    {
+        var rig = FishingRig();
+        rig.Game.IsMoving = true;
+        rig.Game.CastReady = true;
+        rig.Run(150);
+        Assert.Equal(0, rig.Fisher.Starts);
+        rig.Game.IsMoving = false;
+        rig.RunUntil(() => rig.Fisher.Starts > 0);
+        rig.Game.CastReady = false;
+        rig.Run(500);
+        Assert.Equal(1, rig.Fisher.Starts);
+        rig.Fisher.Fault = "timeout";
+        rig.RunUntil(() => rig.Engine.State == CosmicState.Manual);
+        Assert.Empty(rig.Engine.NavigationLog);
+    }
+
+    [Fact]
+    public void Fishing_OnlyTriesOneRecordedSpot()
+    {
+        var rig = FishingRig();
+        rig.Engine.FishingSpots.LoadBuiltIn([new FishingArea
+        {
+            Territory = Sinus, MarkerId = 1,
+            Spots = [new() { Stand = new() { X = 30 } }, new() { Stand = new() { X = 10 } }],
+        }]);
+        rig.RunUntil(() => rig.Nav.IsRunning, 900);
+        Assert.Equal(10f, rig.Engine.NavigationLog.Single().To.X);
+        rig.Game.Position = new(10, 0, 0);
+        rig.RunUntil(() => rig.Engine.State == CosmicState.Manual, 900);
+        Assert.False(rig.Nav.IsRunning);
+        Assert.Single(rig.Engine.NavigationLog);
+    }
+
+    [Fact]
+    public void Fishing_NoSpotNeverProbesRandomShore()
+    {
+        var rig = FishingRig();
+        rig.RunUntil(() => rig.Engine.State == CosmicState.Manual, 900);
+        Assert.Empty(rig.Engine.NavigationLog);
+        Assert.Equal(0, rig.Fisher.Starts);
+    }
+
+    private static Rig BoardRig(params ushort[] enabled) => SetupBoard(new Rig(BoardMissions()), enabled);
+
+    private static Rig SetupBoard(Rig rig, params ushort[] enabled)
+    {
         rig.Engine.LiveEnabled = true;
         rig.Engine.Config.Safety.AcceptDelay = false;
         rig.Engine.Config.ProvisionalAllJobs = true;

@@ -47,6 +47,18 @@ public sealed partial class CosmicEngine
             return StepStatus.Done;
         }
 
+        if (_loop is { Finished: true })
+        {
+            StopWithNotice($"自定义任务循环已结束，交付 {_loop.Deliveries} 次，跳过 {_loop.Skipped} 项。");
+            return StepStatus.Done;
+        }
+        if ((_loop != null) != (EffectiveMode == RunMode.MissionLoop))
+        {
+            StopWithNotice("循环模式已改变，请重新开始。");
+            return StepStatus.Done;
+        }
+        if (_loop != null)
+            SelectedJob = _loop.Current.Job;
         var facts = Facts();
         if (EffectiveMode == RunMode.Agenda)
             return AgendaStartCheck(facts);
@@ -169,7 +181,7 @@ public sealed partial class CosmicEngine
     public RunMode ActiveModeForAgenda { get; private set; } = RunMode.Standard;
 
     /// <summary>The mode selection uses this round (agenda resolves to the entry's mode).</summary>
-    public RunMode SelectionMode => ActiveMode == RunMode.Agenda ? ActiveModeForAgenda : ActiveMode;
+    public RunMode SelectionMode => _loop != null ? RunMode.Standard : ActiveMode == RunMode.Agenda ? ActiveModeForAgenda : ActiveMode;
 
     private bool DarkMatterOk()
     {

@@ -79,7 +79,7 @@ public sealed partial class MainWindow
             }
             else if (LuminTable.Begin(
                          "##cosmicDeps",
-                         [LuminColumn.Fixed("插件", 150), LuminColumn.Fixed("需要", 64), LuminColumn.Fixed("状态", 86), LuminColumn.Fill("用于")]))
+                         [LuminColumn.Fixed("插件", 150), LuminColumn.Fixed("需要", 64), LuminColumn.Fixed("状态", 128), LuminColumn.Fill("用于")]))
             {
                 foreach (var dependency in status.Dependencies)
                 {
@@ -90,7 +90,7 @@ public sealed partial class MainWindow
                     ImGui.TextColored(dependency.Required ? LuminTheme.TextPrimary : LuminTheme.TextMuted, dependency.Required ? "必需" : "可选");
                     ImGui.TableNextColumn();
                     LuminFeedback.Chip(
-                        dependency.Available ? "可用" : "不可用",
+                        dependency.Status ?? (dependency.Available ? "可用" : "不可用"),
                         dependency.Available ? LuminTone.Good : dependency.Required ? LuminTone.Bad : LuminTone.Neutral);
                     ImGui.TableNextColumn();
                     LuminWidgets.TextWrapped(LuminTheme.TextSecondary, dependency.Purpose);

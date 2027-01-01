@@ -181,6 +181,7 @@ public sealed class MissionInfo
     public byte LastJob => Jobs[^1];
     public bool IsDualClass => Jobs.Count > 1;
     public bool IsCritical => (Traits & MissionTraits.Critical) != 0;
+    public bool RequiresLoopCheck => IsProvisional || IsCritical || IsMaster;
     public bool IsProvisional => (Traits & MissionTraits.Provisional) != 0;
     public bool IsMaster => (Traits & MissionTraits.Master) != 0;
     public bool Has(MissionTraits t) => (Traits & t) != 0;

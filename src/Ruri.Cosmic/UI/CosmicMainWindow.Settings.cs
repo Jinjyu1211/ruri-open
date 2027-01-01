@@ -113,6 +113,26 @@ public sealed partial class CosmicMainWindow
     {
         var g = Cfg.Gathering;
         var c = false;
+        ImGui.TextColored(CosmicUiContext.Yellow, "捕鱼人 · 钓鱼引擎");
+        ImGui.SameLine();
+        ImGui.TextDisabled(Engine.Fisher.Status);
+        ImGui.BeginDisabled(Engine.IsRunning);
+        void ChooseFishing(string label, CosmicFishingEngine mode)
+        {
+            if (ImGui.RadioButton(label, Cfg.FishingEngine == mode))
+            {
+                Cfg.FishingEngine = mode;
+                _ctx.Save();
+            }
+        }
+        ChooseFishing("优先 MF", CosmicFishingEngine.PreferMissFisher);
+        ImGui.SameLine();
+        ChooseFishing("仅 MF", CosmicFishingEngine.MissFisherOnly);
+        ImGui.SameLine();
+        ChooseFishing("Ruri 内置", CosmicFishingEngine.BuiltIn);
+        ImGui.EndDisabled();
+        ImGui.TextWrapped("优先 MF 时，未加载 MF 才使用内置钓鱼。默认按当前宇宙探索任务启动 MF，可在任务列表的「钓鱼」中指定预设。接取时 MF 同步启动会沿用该会话，首竿前退出时等待可抛竿后原地重试一次。");
+        ImGui.Separator();
         var b = g.AutoCordial;
         if (ImGui.Checkbox("自动强心剂", ref b)) { g.AutoCordial = b; c = true; }
         if (g.AutoCordial)
@@ -134,11 +154,12 @@ public sealed partial class CosmicMainWindow
         if (g.UseFood)
         {
             ImGui.SameLine();
-            var food = (int)g.FoodId;
-            ImGui.SetNextItemWidth(120);
-            if (ImGui.InputInt("食物 ID", ref food, 0)) { g.FoodId = (uint)Math.Max(0, food); c = true; }
-            ImGui.SameLine();
-            ImGui.TextDisabled(_ctx.ItemName(g.FoodId));
+            if (DrawConsumableCombo("食物 ID", g.FoodId, hq: false, allowHq: false, CosmicConsumableKind.Food, out var foodId, out _))
+            {
+                g.FoodId = foodId;
+                c = true;
+            }
+
             var rank = g.FoodMinRank;
             if (ImGui.SliderInt("食物最低任务等级", ref rank, 0, 6)) { g.FoodMinRank = rank; c = true; }
         }
@@ -937,7 +958,7 @@ public sealed partial class CosmicMainWindow
 
     // ---------------------------------------------------------------- help
 
-    public Func<IReadOnlyList<(string Name, string Purpose, bool Required, bool Installed)>>? DependencyProbe { get; set; }
+    public Func<IReadOnlyList<(string Name, string Purpose, bool Required, bool Installed, string? Status)>>? DependencyProbe { get; set; }
 
     private void DrawDependencies()
     {
@@ -948,15 +969,15 @@ public sealed partial class CosmicMainWindow
         ImGui.TableSetupColumn("用途", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("状态");
         ImGui.TableHeadersRow();
-        foreach (var (name, purpose, required, installed) in deps)
+        foreach (var (name, purpose, required, installed, status) in deps)
         {
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(name);
             ImGui.TableNextColumn();
-            ImGui.Text(purpose + (required ? "（必需）" : "（可选）"));
+            ImGui.TextWrapped(purpose + (required ? "（必需）" : "（可选）"));
             ImGui.TableNextColumn();
-            ImGui.TextColored(installed ? CosmicUiContext.Green : required ? CosmicUiContext.Red : CosmicUiContext.Grey, installed ? "已加载" : "未安装");
+            ImGui.TextColored(installed ? CosmicUiContext.Green : required ? CosmicUiContext.Red : CosmicUiContext.Grey, status ?? (installed ? "已加载" : "未安装"));
         }
 
         ImGui.EndTable();

@@ -191,6 +191,18 @@ public sealed class CosmicInfrastructureTests : IDisposable
     }
 
     [Fact]
+    public void NodeCursor_SkipsKnownDepletedNodesWhileMoving()
+    {
+        var cursor = new NodeCursor();
+        var route = Route();
+        Assert.Equal(2, cursor.Choose(route, new Vector3(95, 0, 0), [], false));
+        (uint, Vector3, bool)[] objects = [(1, Vector3.Zero, false), (2, new Vector3(50, 0, 0), false), (3, new Vector3(100, 0, 0), true)];
+        Assert.Equal(2, cursor.Choose(route, Vector3.Zero, objects, false));
+        cursor.Index = 1;
+        Assert.Equal(2, cursor.Choose(route, new Vector3(25, 0, 0), objects, false));
+    }
+
+    [Fact]
     public void NodeCursor_PreferNearestTargetable()
     {
         var cursor = new NodeCursor();

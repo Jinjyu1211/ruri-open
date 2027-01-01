@@ -17,6 +17,10 @@ public sealed partial class CosmicMainWindow
     private void DrawMissionsPage()
     {
         DrawMissionHeader();
+        if (Engine.LoopProgress is { } progress)
+            ImGui.TextWrapped(progress);
+        else if (Cfg.Mode == RunMode.MissionLoop)
+            ImGui.TextDisabled(ModeHelp(Cfg.Mode));
         ImGui.Separator();
         DrawTypeChips();
         DrawMissionTable();
@@ -28,6 +32,7 @@ public sealed partial class CosmicMainWindow
         RunMode.Research => "按工具研究经验的缺口自动挑选最有效的任务。",
         RunMode.Leveling => "按职业等级段自动挑选练级任务，铜牌即交。",
         RunMode.AllGold => "只做还没金牌的任务（含序列前后任务），无可做时等待临时/红警任务。",
+        RunMode.MissionLoop => "在议程 → 自定义任务循环中设置职业、指定任务、次数和顺序。",
         RunMode.Agenda => "按议程列表依次达成目标。长时间挂机有风险，请留意。",
         _ => string.Empty,
     };
@@ -86,6 +91,8 @@ public sealed partial class CosmicMainWindow
             ImGui.OpenPopup("##missionsettings");
         DrawMissionSettingsPopup();
 
+        if (Engine.CurrentMission?.HasFisherJob == true && Engine.IsRunning)
+            ImGui.TextDisabled(Engine.Fisher.Status);
         if (Engine.Fisher.UnavailableReason is { } fishWhy)
             ImGui.TextColored(CosmicUiContext.Red, $"钓鱼引擎不可用：{fishWhy}（钓鱼任务会转为手动模式）");
         if (Engine.Crafter.UnavailableReason is { } craftWhy)
@@ -95,7 +102,7 @@ public sealed partial class CosmicMainWindow
         if (Engine.EffectiveMode == RunMode.Leveling && MoonRegistry.IsCosmicTerritory(Engine.Game.TerritoryId)
             && !ManualTables.HasLevelingMissions(Engine.Catalog, Engine.Game.TerritoryId, Engine.Game.JobId))
             ImGui.TextColored(CosmicUiContext.Red, "当前星球没有该职业的练级任务。");
-        if (Engine.LastStopReason is { } last && !Engine.IsRunning)
+        if (Engine.DisplayStopReason is { } last && !Engine.IsRunning)
             ImGui.TextDisabled($"上次停止：{last}");
         if (Engine.CurrentMission is { } cur)
             ImGui.Text($"当前任务：{cur}  评级 {Engine.Game.CurrentRank}  分数 {Engine.Game.CurrentScore}");
@@ -771,33 +778,45 @@ public sealed partial class CosmicMainWindow
             return;
         }
 
-        if (m.Has(MissionTraits.Collectable) || m.Has(MissionTraits.Reduction))
+        if (!m.HasFisherJob && (m.Has(MissionTraits.Collectable) || m.Has(MissionTraits.Reduction)))
         {
             ImGui.TextDisabled("收藏品/自动");
             return;
         }
 
-        if (m.HasFisherJob && !m.IsDualClass)
+        if (m.HasFisherJob)
         {
             if (ImGui.SmallButton($"钓鱼##fp{m.Id}"))
                 ImGui.OpenPopup($"##fishprof{m.Id}");
             if (ImGui.BeginPopup($"##fishprof{m.Id}"))
             {
-                var b = s.UseBuiltinFishing;
-                if (ImGui.Checkbox("使用内置策略", ref b))
+                ImGui.BeginDisabled(Engine.IsRunning);
+                var force = s.ForceRuriFishing;
+                if (ImGui.Checkbox("此任务固定使用 Ruri 内置钓鱼", ref force))
                 {
-                    s.UseBuiltinFishing = b;
+                    s.ForceRuriFishing = force;
                     _ctx.Save();
                 }
+                ImGui.BeginDisabled(force || Cfg.FishingEngine == CosmicFishingEngine.BuiltIn);
+                var preset = s.FishingPresetName;
+                ImGui.SetNextItemWidth(240);
+                if (ImGui.InputText("MF 预设名", ref preset, 128))
+                {
+                    s.FishingPresetName = preset;
+                    _ctx.Save();
+                }
+                ImGui.TextDisabled($"留空自动匹配当前任务（/mf cosmic），也可指定 stell{m.Id} 等已有预设。");
+                ImGui.EndDisabled();
 
                 var baits = FishingStrategies.For(m.Id)?.Baits ?? [];
                 ImGui.TextDisabled(baits.Length == 0 ? "没有指定鱼饵（使用背包里第一个月面鱼饵）" : "鱼饵：" + string.Join("、", baits.Select(_ctx.ItemName)));
-                if (ImGui.Button("清除"))
+                if (ImGui.Button("恢复全局设置"))
                 {
-                    s.UseBuiltinFishing = false;
+                    s.ForceRuriFishing = false;
                     s.FishingPresetName = string.Empty;
                     _ctx.Save();
                 }
+                ImGui.EndDisabled();
 
                 ImGui.EndPopup();
             }
@@ -901,7 +920,7 @@ public sealed partial class CosmicMainWindow
         _ => s.ToString(),
     };
 
-    private static bool DrawCraftProfile(CraftProfile p)
+    private bool DrawCraftProfile(CraftProfile p)
     {
         var changed = false;
         if (ImGui.BeginCombo("求解策略", StrategyName(p.Strategy)))
@@ -918,11 +937,10 @@ public sealed partial class CosmicMainWindow
             ImGui.EndCombo();
         }
 
-        var food = (int)p.FoodId;
-        ImGui.SetNextItemWidth(120);
-        if (ImGui.InputInt("食物 ID", ref food, 0))
+        if (DrawConsumableCombo("食物 ID", p.FoodId, p.FoodHq, allowHq: true, CosmicConsumableKind.Food, out var foodId, out var foodHq))
         {
-            p.FoodId = (uint)Math.Max(0, food);
+            p.FoodId = foodId;
+            p.FoodHq = foodHq;
             changed = true;
         }
 
@@ -934,11 +952,10 @@ public sealed partial class CosmicMainWindow
             changed = true;
         }
 
-        var med = (int)p.MedicineId;
-        ImGui.SetNextItemWidth(120);
-        if (ImGui.InputInt("药水 ID", ref med, 0))
+        if (DrawConsumableCombo("药水 ID", p.MedicineId, p.MedicineHq, allowHq: true, CosmicConsumableKind.Medicine, out var medId, out var medHq))
         {
-            p.MedicineId = (uint)Math.Max(0, med);
+            p.MedicineId = medId;
+            p.MedicineHq = medHq;
             changed = true;
         }
 
@@ -950,22 +967,68 @@ public sealed partial class CosmicMainWindow
             changed = true;
         }
 
-        var manual = (int)p.ManualId;
-        ImGui.SetNextItemWidth(120);
-        if (ImGui.InputInt("指南 ID", ref manual, 0))
+        if (DrawConsumableCombo("指南 ID", p.ManualId, hq: false, allowHq: false, CosmicConsumableKind.Manual, out var manualId, out _))
         {
-            p.ManualId = (uint)Math.Max(0, manual);
+            p.ManualId = manualId;
             changed = true;
         }
 
-        var squadron = (int)p.SquadronManualId;
-        ImGui.SetNextItemWidth(120);
-        if (ImGui.InputInt("军票指南 ID", ref squadron, 0))
+        if (DrawConsumableCombo("军票指南 ID", p.SquadronManualId, hq: false, allowHq: false, CosmicConsumableKind.Manual, out var squadronId, out _))
         {
-            p.SquadronManualId = (uint)Math.Max(0, squadron);
+            p.SquadronManualId = squadronId;
             changed = true;
         }
 
+        return changed;
+    }
+
+    /// <summary>
+    /// Consumable picker fed by the player's actual main bags, listing only the requested kind
+    /// (food / medicine / manual). Selecting an entry sets the item id (and the HQ flag when
+    /// <paramref name="allowHq"/>); the raw typed id survives as a trailing entry when it is not
+    /// in the bags, so a configured item bought later is not lost.
+    /// </summary>
+    private bool DrawConsumableCombo(string label, uint itemId, bool hq, bool allowHq, CosmicConsumableKind kind, out uint newId, out bool newHq)
+    {
+        newId = itemId;
+        newHq = hq;
+        var changed = false;
+        ImGui.SetNextItemWidth(120);
+        var preview = itemId == 0
+            ? "无"
+            : $"{_ctx.ItemName(itemId)}{(hq && allowHq ? " HQ" : string.Empty)}";
+        if (!ImGui.BeginCombo(label, preview))
+            return false;
+
+        if (ImGui.Selectable("无", itemId == 0) && itemId != 0)
+        {
+            newId = 0;
+            newHq = false;
+            changed = true;
+        }
+
+        var held = _ctx.Engine.Game.ListHeldConsumables()
+            .Where(c => c.Kind == kind)
+            .OrderBy(x => x.Name)
+            .ThenByDescending(x => x.IsHq);
+        foreach (var c in held)
+        {
+            var selected = c.ItemId == itemId && (!allowHq || c.IsHq == hq);
+            if (ImGui.Selectable($"{c.Name}{(c.IsHq ? " HQ" : string.Empty)} ×{c.Count}", selected))
+            {
+                newId = c.ItemId;
+                if (allowHq)
+                    newHq = c.IsHq;
+                changed = true;
+            }
+        }
+
+        if (itemId != 0 && held.All(c => c.ItemId != itemId))
+        {
+            ImGui.Separator();
+            ImGui.TextDisabled($"{_ctx.ItemName(itemId)}（不在背包）");
+        }
+        ImGui.EndCombo();
         return changed;
     }
 

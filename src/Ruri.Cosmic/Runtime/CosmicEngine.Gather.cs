@@ -13,7 +13,18 @@ public sealed partial class CosmicEngine
     private const uint InfoReductionButton = 36;
 
     private Vector3? _stance;
-    private int _stanceNode = -1;
+    private RouteNode? _stanceNode;
+
+    private void EndGatherTravel()
+    {
+        if (_navTarget.HasValue && _nav.IsRunning)
+            _nav.Stop();
+        _navTarget = null;
+        _plan = null;
+        _stance = null;
+        _stanceNode = null;
+        _jumpedForStuck = false;
+    }
     private int _chargesAtNodeEntry;
     private uint _collectableItem;
     private ushort _collectableMission;
@@ -86,6 +97,7 @@ public sealed partial class CosmicEngine
             return StepStatus.Done;
         if (_game.Condition(CosmicCondition.Gathering) || _game.AddonReady(GatheringAddon) || _game.AddonReady(MasterpieceAddon))
         {
+            EndGatherTravel();
             if (!_nodeCounted)
             {
                 _nodes.Visited++;
@@ -105,8 +117,12 @@ public sealed partial class CosmicEngine
             var radius = Math.Max(5, m.MarkerRadius * 0.3f);
             if (Dist2D(_game.Position, m.MarkerX, m.MarkerZ) > radius)
                 TravelTo(MarkerPoint(m), radius, inMission: true);
-            else if (_throttle.Ready("no-route", 10000))
-                _log.Warn($"任务区域 {m.GatherMarkerId} 还没有采集点数据，正在区域中心等待节点加载。");
+            else
+            {
+                EndGatherTravel();
+                if (_throttle.Ready("no-route", 10000))
+                    _log.Warn($"任务区域 {m.GatherMarkerId} 还没有采集点数据，正在区域中心等待节点加载。");
+            }
             return StepStatus.Pending;
         }
 
@@ -116,15 +132,20 @@ public sealed partial class CosmicEngine
         foreach (var x in raw)
             objects.Add((x.BaseId, x.Position, x.Targetable));
         var index = _nodes.Choose(route, _game.Position, objects, Config.Gathering.PreferNearestNode);
-        if (index != _stanceNode)
+        var node = route.Nodes![index];
+        // Learning can reorder the list without changing the selected index.
+        if (!ReferenceEquals(node, _stanceNode))
         {
-            _stanceNode = index;
-            _stance = null;
+            EndGatherTravel();
+            _stanceNode = node;
             _nodeCounted = false;
         }
-
-        var node = route.Nodes![index];
         var obj = NodeCursor.Match(node, objects);
+        if (obj is { Targetable: false })
+        {
+            EndGatherTravel();
+            return StepStatus.Pending;
+        }
         TryCordial(m);
         var distance = Vector3.Distance(_game.Position, node.Position.V);
         if (distance > 3.5f)
@@ -141,7 +162,7 @@ public sealed partial class CosmicEngine
         {
             // Depleted or not loaded: move on (a skipped node is not counted as visited).
             _nodes.Index = (index + 1) % route.Nodes.Count;
-            _stanceNode = -1;
+            EndGatherTravel();
             return StepStatus.Done;
         }
 
